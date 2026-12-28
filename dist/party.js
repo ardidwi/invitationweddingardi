@@ -142,11 +142,11 @@ for(const id of ['grab','gojek'])$(id).onclick=e=>{
  }
 }
 if(/^https:\/\//.test(registryUrl)){$('registry').href=registryUrl;$('registry').hidden=false}
-const photos='2540274 0076 0144 0053 0122 0154 0179 2540401 0086 2540441 2540416 0006 2540302 2540364 9616 9677 9631 9698 9729 9741 9743 9890'.split(' ')
+const photos='2540439 2540347 2540269 0144 0053 0122 0154 0179 2540401 0086 2540441 2540416 0006 2540302 2540364 9616 9677 9631 9698 9729 9741 9743 9890'.split(' ')
 let current=0,expanded=false
 photos.forEach((p,i)=>{
  const b=document.createElement('button'),img=new Image()
- if(['0144','2540401','9677','9890'].includes(p))b.className='wide'
+ if(['2540347','0144','2540401','9677','9890'].includes(p))b.className='wide'
  img.loading='lazy';img.src=imagePath(p);img.alt='Wulan & Ardi'
  b.hidden=i>=7;b.append(img);b.onclick=()=>{slide(i);light.showModal()};$('grid').append(b)
 })

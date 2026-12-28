@@ -43,3 +43,4 @@ h2{font-style:italic;font-size:clamp(40px,12vw,56px)}
 @keyframes unfold{from{clip-path:inset(0 46%)}to{clip-path:inset(0)}}
 @keyframes appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 }
+.spread h2{color:#fff9ee;text-shadow:0 1px 6px #21151299;top:4%;left:5%}
