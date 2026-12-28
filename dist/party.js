@@ -1,0 +1,347 @@
+// Photobooth, oval, travel links and wheel adapted from the supplied
+// Saltyee/invitation-wedd views/index.ejs. Local preview, no guest data sent.
+const $=id=>document.getElementById(id), params=new URLSearchParams(location.search)
+let en=params.get('lang')==='en'
+const t=s=>s.split('|')[en?1:0]??s,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
+const links=[
+['home','Awal|Home','M3 10L12 3L21 10V21H15V14H9V21H3Z'],
+['couple','Kami|Us','M2 20Q2 13 8 13T14 20M15 13Q22 13 22 20M11 7A3 3 0 1 1 5 7A3 3 0 1 1 11 7M20 8A3 3 0 1 1 14 8A3 3 0 1 1 20 8'],
+['event','Acara|Event','M3 5H21V21H3ZM3 10H21M8 3V7M16 3V7M9 15H15'],
+['gift','Hadiah|Gifts','M2 8H22V12H2ZM4 12V21H20V12M12 8V21M12 8C1 8 6 -3 12 8C18 -3 23 8 12 8'],
+['wishes','Doa|Wishes','M12 21L3 12C-2 4 8 0 12 7C16 0 26 4 21 12Z'],
+['menu','Menu','M3 6H21M3 12H21M3 18H21']]
+for(const [id,label,path] of links){
+ const b=document.createElement('button')
+ if(id==='menu')b.id='menuBtn';else b.dataset.jump=id
+ b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+path+'"/></svg><span data-t="'+label+'"></span>'
+ document.querySelector('nav').append(b)
+}
+const audio=$('audio'),main=document.querySelector('main'),modal=$('modal'),light=$('light')
+const guest=(params.get('to')||location.pathname.split('/to/')[1]||'').replace(/-/g,' ').slice(0,75)
+const friend=params.get('group')==='friends'
+const venue='Aroem Resto & Ballroom Gading Serpong',address=venue+', Jl. Gading Serpong Boulevard Lot 83, Medang, Tangerang'
+const storageKey='party.preview.2'
+let data={wishes:[],seen:[]}
+try{Object.assign(data,JSON.parse(localStorage.getItem(storageKey)))}catch{}
+function save(){try{localStorage.setItem(storageKey,JSON.stringify(data));return true}catch{return false}}
+function translate(){
+ $('cal').href='https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:'Wulan & Ardi',dates:'20270124T010000Z/20270124T060000Z',ctz:'Asia/Jakarta',details:t('Akad nikah 08.00 WIB · Resepsi 11.00–13.00 WIB|Ceremony 8:00 AM WIB · Reception 11:00 AM–1:00 PM WIB'),location:address})
+ document.documentElement.lang=en?'en':'id'
+ document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t))
+ $('idLang').setAttribute('aria-pressed',!en);$('enLang').setAttribute('aria-pressed',en)
+ $('guest').textContent=guest||(friend?t('Sahabat kami|Our dear friend'):t('Keluarga & sahabat|Family & friends'))
+ $('photo').ariaLabel=t('Foto berikutnya|Next photo')
+ syncMusic()
+ $('routeStatus').textContent=''
+ $('saved').textContent=data.rsvp?t('Jawaban tersimpan di perangkat ini.|Saved on this device.'):''
+ $('countdown').textContent=''
+ const days=Math.ceil((Date.parse('2027-01-24T00:00:00+07:00')-Date.now())/86400000)
+ if(days>0)$('countdown').textContent=days+t(' hari lagi| days to go')
+ $('more').textContent=expanded?t('Tampilkan lebih sedikit|Show fewer'):t($('more').dataset.t)
+ albumLabels();collection();renderBook();$('weather').href='https://www.google.com/search?q='+encodeURIComponent(t('cuaca Medang Gading Serpong|weather Medang Gading Serpong'))
+}
+for(const lang of ['id','en'])$(lang+'Lang').onclick=()=>{
+ en=lang==='en';const url=new URL(location.href);url.searchParams.set('lang',lang);history.replaceState(null,'',url);translate()
+}
+audio.volume=.58
+let manuallyPaused=false
+function syncMusic(){
+ const active=!audio.paused
+ $('music').classList.toggle('on',active)
+ $('music').setAttribute('aria-pressed',String(active))
+ $('music').ariaLabel=$('toggleSong').ariaLabel=t(active?'Jeda musik|Pause music':'Putar musik|Play music')
+ $('toggleSong').textContent=active?'Ⅱ':'▶'
+}
+function startMusic(){
+ if(!manuallyPaused && audio.paused)audio.play().catch(syncMusic)
+}
+function pauseMusic(){manuallyPaused=true;audio.pause()}
+audio.onplay=audio.onpause=syncMusic
+$('music').onclick=$('toggleSong').onclick=()=>{
+ if(!audio.paused)return pauseMusic()
+ manuallyPaused=false
+ startMusic()
+}
+$('spotLink').href=$('spotify').href
+$('spotLink').onclick=$('spotify').onclick=pauseMusic
+// Retry inside a real gesture if the browser blocked playback on arrival.
+document.addEventListener('click',e=>{
+ if(e.isTrusted && !e.target.closest('#music,#toggleSong,#spotify,#spotLink,#openInvite,#closeInvite'))startMusic()
+},true)
+startMusic()
+function stamp(n){return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')}
+audio.ontimeupdate=()=>{
+ $('scrub').value=audio.currentTime+18
+ $('clock').textContent=stamp(audio.currentTime+18)+' / 4:04'
+}
+$('scrub').oninput=()=>audio.currentTime=Math.max(0,$('scrub').value-18)
+const imagePath=n=>'album/VBH-'+n+'.webp'
+const booth=['9631','9616','9741','2540364']
+let frame=0
+function advance(){
+ if(document.hidden||$('cover').hidden)return
+ const img=$('photo').firstElementChild
+ frame=(frame+1)%booth.length;img.src=imagePath(booth[frame])
+ if(!reduce)img.animate([{opacity:.6},{opacity:1}],600)
+}
+$('photo').onclick=advance
+
+function jump(id){modal.close();if(id==='travel')$('guide').showModal();$(id).scrollIntoView({behavior:reduce?'instant':'smooth'})}
+document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>jump(b.dataset.jump))
+$('openInvite').onclick=()=>{
+ startMusic();$('cover').hidden=true;main.hidden=false;scrollTo(0,0)
+ if(!reduce){
+ document.querySelector('.oval').animate([{transform:'translateY(65px) ',opacity:0},{transform:'',opacity:1}],{duration:850,easing:'ease-out'})
+ const obs=new IntersectionObserver(entries=>entries.filter(e=>e.isIntersecting).forEach(({target})=>{obs.unobserve(target);target.animate([{opacity:0,transform:'translateY(25px)'},{opacity:1,transform:'none'}],650)}))
+ document.querySelectorAll('section:not(#home) h2,.pair,#event img,#grid button').forEach(n=>obs.observe(n))
+ }
+}
+$('closeInvite').onclick=()=>{main.hidden=true;$('cover').hidden=false;scrollTo(0,0);audio.pause()}
+function el(tag,str){const n=document.createElement(tag);n.textContent=str;return n}
+function action(label,fn,primary=false){
+ const b=el('button',label);b.onclick=fn;if(primary)b.className='cta';$('inner').append(b)
+}
+function panel(title,msg){
+ $('inner').replaceChildren(el('h3',title))
+ if(msg)$('inner').append(el('p',msg))
+ if(!modal.open)modal.showModal()
+ modal.scrollTop=0
+}
+document.querySelectorAll('.x').forEach(b=>b.onclick=()=>b.parentNode.close())
+$('menuBtn').onclick=()=>{
+ panel('Wulan & Ardi')
+ for(const [id,s] of Object.entries({couple:'Mempelai|The couple',event:'Akad & resepsi|Ceremony & reception',travel:'Travel Guide & Drop-off',playlist:'Musik & Spotify|Music & Spotify',album:'Galeri|Gallery',gift:'Tanda kasih|Gifts',wishes:'Roda doa|Spin a wish',wall:'Buku tamu|Guestbook',rsvp:'RSVP'}))action(t(s),()=>jump(id))
+}
+
+const lat='-6.2724125',lng='106.616140625',dest=encodeURIComponent(venue)
+$('maps').href='https://www.google.com/maps/dir/?api=1&destination='+dest+'&destination_place_id=ChIJO6FZAAD9aS4RUSyxuP9NdvI'
+$('waze').href='https://waze.com/ul?ll='+lat+','+lng+'&navigate=yes'
+$('grab').href='grab://open?screenType=BOOKING&dropOffLatitude='+lat+'&dropOffLongitude='+lng+'&dropOffAddress='+dest+'&dropOffKeywords='+dest
+$('gojek').href='gojek://goride?destination_lat='+lat+'&destination_long='+lng+'&destination_name='+dest
+async function copyVenue(){
+ try{await navigator.clipboard.writeText(address);$('guideStatus').textContent=$('routeStatus').textContent=t('Alamat disalin. Tempel jika tujuan belum terisi.|Address copied. Paste it if the destination is empty.')}
+ catch{$('guideStatus').textContent=$('routeStatus').textContent=address}
+}
+$('copy').onclick=copyVenue
+for(const id of ['grab','gojek'])$(id).onclick=e=>{
+ copyVenue()
+ if(!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){
+ e.preventDefault();panel($(id).textContent,address+'\n\n'+t('Buka undangan di ponsel untuk memesan perjalanan.|Open this invitation on your phone to book a ride.'))
+ action('Google Maps',()=>window.open($('maps').href,'_blank','noopener'),true)
+ }
+}
+if(/^https:\/\//.test(registryUrl)){$('registry').href=registryUrl;$('registry').hidden=false}
+const photos='2540274 0076 0144 0053 0122 0154 0179 2540401 0086 2540441 2540416 0006 2540302 2540364 9616 9677 9631 9698 9729 9741 9743 9890'.split(' ')
+let current=0,expanded=false
+photos.forEach((p,i)=>{
+ const b=document.createElement('button'),img=new Image()
+ if(['0144','2540401','9677','9890'].includes(p))b.className='wide'
+ img.loading='lazy';img.src=imagePath(p);img.alt='Wulan & Ardi'
+ b.hidden=i>=7;b.append(img);b.onclick=()=>{slide(i);light.showModal()};$('grid').append(b)
+})
+function albumLabels(){[...$('grid').children].forEach((b,i)=>b.ariaLabel=t('Foto |Photo ')+(i+1))}
+$('more').onclick=()=>{
+ expanded=!expanded;$('grid').classList.toggle('expanded',expanded);$('grid').scrollLeft=0;[...$('grid').children].forEach((b,i)=>b.hidden=!expanded&&i>=7)
+ $('more').textContent=expanded?t('Tampilkan lebih sedikit|Show fewer'):t($('more').dataset.t)
+ if(!expanded)jump('album')
+}
+function slide(i){
+ current=(i+photos.length)%photos.length
+ $('large').src=imagePath(photos[current]);$('num').textContent=current+1+' / '+photos.length
+ if(!reduce)$('large').animate([{opacity:.35},{opacity:1}],240)
+}
+$('next').onclick=()=>slide(current+1);$('prev').onclick=()=>slide(current-1)
+light.onkeydown=e=>{if(e.key==='ArrowRight')slide(current+1);if(e.key==='ArrowLeft')slide(current-1)}
+let start
+$('large').ontouchstart=e=>start=e.touches[0]
+$('large').ontouchend=e=>{if(!start)return;const x=e.changedTouches[0].clientX-start.clientX;if(Math.abs(x)>45)slide(current-Math.sign(x));start=null}
+const daftarDoa=[
+'Semoga kalian selalu punya alasan untuk berdansa di ruang tengah, bahkan di hari Senin.|May you always find a reason to dance in the living room, even on Mondays.',
+'Semoga rumah kalian hangat, ramai tawa, dan selalu punya tempat untuk sahabat.|May your home be warm, full of laughter and always open to friends.',
+'Semoga Allah memberkahi pernikahan kalian dan menjadikan keluarga kalian sakinah, mawaddah, warahmah.|May Allah bless your marriage with peace, love and mercy.',
+'Semoga selalu ada waktu untuk kencan berdua, walau cuma beli es krim di ujung jalan.|May you always find time for dates, even if it’s just ice cream down the street.',
+'Semoga kalian tetap saling mendengarkan, termasuk saat lagu favorit diputar untuk keseratus kalinya.|May you always listen to each other, even on the hundredth replay of a favourite song.',
+'Semoga setiap perjalanan membawa pulang cerita yang bikin kalian tertawa lagi.|May every trip give you stories that still make you laugh years later.',
+'Semoga kalian selalu jadi orang pertama yang saling dicari saat ada kabar baik.|May you always be each other’s first call when there’s good news.',
+'Semoga sampai rambut memutih, kalian masih rebutan gigitan terakhir lalu membaginya berdua.|May you still fight over the last bite and split it in two when you’re grey.'
+]
+const marks=['♡','⌂','✧','☼','♫','✈','✉','∞']
+let wheelRotation=0,wheelSpinning=false
+marks.forEach((m,i)=>{const n=el('span',m);n.style.transform='rotate('+(i*45+22.5)+'deg)';$('wheelDisc').append(n)})
+function updateWheel(r){wheelRotation=r;$('wheelDisc').style.transform='rotate('+r+'deg)'}
+function spinWheel(power=1,direction=1){
+ if(wheelSpinning)return
+ wheelSpinning=true;$('wheelHub').disabled=true
+ const from=wheelRotation,begin=performance.now(),travel=360*(2+power)+Math.random()*360
+ let stop=Math.round((from+direction*travel+22.5)/45)*45-22.5
+ while(data.seen.length<8&&data.seen.includes(getIndexAtPointer(stop)))stop+=direction*45
+ function step(now){
+  const f=reduce?1:Math.min(1,Math.max(0,(now-begin)/(2100+power*850)))
+  updateWheel(from+(stop-from)*(1-(1-f)**4))
+  if(f<1)return requestAnimationFrame(step)
+  wheelSpinning=false;$('wheelHub').disabled=false;showDoaResult(getIndexAtPointer(stop))
+ }
+ requestAnimationFrame(step)
+}
+        function getIndexAtPointer(rotation) {
+            const seg = 360 / daftarDoa.length;
+            const angle = ((-rotation % 360) + 360) % 360;
+            return Math.floor(angle / seg) % daftarDoa.length;
+        }
+        function initWheelDrag() {
+            const disc = document.getElementById('wheelDisc');
+            let dragging = false;
+            let lastAngle = 0;
+            let lastTime = 0;
+            let velocity = 0; // derajat per ms
+
+            const angleFromCenter = (e) => {
+                const rect = disc.getBoundingClientRect();
+                const cx = rect.left + rect.width / 2;
+                const cy = rect.top + rect.height / 2;
+                return Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI;
+            };
+
+            disc.addEventListener('pointerdown', (e) => {
+                if (wheelSpinning || dragging) return;
+                dragging = true;
+                disc.setPointerCapture(e.pointerId);
+                disc.style.cursor='grabbing';
+                lastAngle = angleFromCenter(e);
+                lastTime = performance.now();
+                velocity = 0;
+            });
+
+            disc.addEventListener('pointermove', (e) => {
+                if (!dragging) return;
+                const angle = angleFromCenter(e);
+                let delta = angle - lastAngle;
+                if (delta > 180) delta -= 360;
+                if (delta < -180) delta += 360;
+
+                const now = performance.now();
+                velocity = 0.6 * (delta / Math.max(now - lastTime, 1)) + 0.4 * velocity;
+                lastAngle = angle;
+                lastTime = now;
+                updateWheel(wheelRotation + delta);
+            });
+
+            const lepas = () => {
+                if (!dragging) return;
+                dragging = false;
+                disc.style.cursor='grab';
+
+
+                const masihGerak = performance.now() - lastTime < 100;
+                if (masihGerak && Math.abs(velocity) > 0.2) {
+                    spinWheel(Math.min(Math.abs(velocity), 1.5), Math.sign(velocity));
+                } else spinWheel(.45)
+            };
+            disc.addEventListener('pointerup', lepas);
+            disc.addEventListener('pointercancel', () => { dragging = false });
+        }
+$('wheelHub').onclick=()=>spinWheel()
+initWheelDrag()
+function collection(){
+ $('collected').replaceChildren()
+ marks.forEach((m,i)=>{const b=el('button',m);b.disabled=!data.seen.includes(i);b.onclick=()=>showDoaResult(i);$('collected').append(b)})
+ $('progress').textContent=data.seen.length+t(' dari 8 doa terkumpul| of 8 wishes collected')
+}
+function showDoaResult(i){
+ if(!data.seen.includes(i)){data.seen.push(i);save();collection()}
+ const text=t(daftarDoa[i])
+ panel(marks[i]+' '+t('Untuk Wulan & Ardi|For Wulan & Ardi'),text)
+ action(t('Pakai ucapan ini|Use this wish'),()=>{
+  if($('text').value.trim()&&!confirm(t('Ganti ucapan yang sudah ditulis?|Replace your current wish?')))return
+  $('text').value=text;$('text').oninput();jump('wish')
+ },true)
+ action(t('Putar lagi|Spin again'),()=>{modal.close();$('wheelDisc').scrollIntoView({block:'center'});spinWheel()})
+}
+$('traffic').href=$('maps').href+'&travelmode=driving'
+$('guideBtn').onclick=()=>$('guide').showModal()
+$('guideCopy').onclick=copyVenue
+async function copyInfo(value,button){
+ try{await navigator.clipboard.writeText(value);button.textContent=t('Tersalin!|Copied!')}
+ catch{button.textContent=value}
+}
+for(const {bank,number,holder} of bankAccounts){
+ if(!bank||!number||!holder)continue
+ const btn=el('button','');btn.dataset.t='Salin nomor|Copy number';btn.className='line'
+ btn.onclick=()=>copyInfo(number,btn)
+ $('accounts').append(el('strong',bank),el('p',number+' · '+holder),btn)
+}
+$('pending').hidden=!!$('accounts').children.length||!$('registry').hidden
+// Adapted from setProgressSobek in Iqbal's views/index.ejs
+let cutting=false,opened=false
+function progress(p){
+ $('tear').style.width=p*100+'%'
+ $('scissors').style.left=Math.min(94,Math.max(6,p*100))+'%'
+}
+function reveal(){
+ if(opened)return
+ opened=true;progress(1);$('envelope').classList.add('cut')
+ $('unseal').hidden=$('envelope').nextElementSibling.hidden=true
+ $('inside').hidden=false
+ if(!reduce)$('inside').animate([{opacity:0,transform:'translateY(-30px)'},{opacity:1,transform:'none'}],500)
+ $('inside').scrollIntoView({block:'center',behavior:reduce?'instant':'smooth'})
+}
+$('strip').onpointerdown=e=>{cutting=true;$('strip').setPointerCapture(e.pointerId)}
+$('strip').onpointermove=e=>{
+ if(!cutting||opened)return
+ const r=$('strip').getBoundingClientRect(),p=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))
+ progress(p);if(p>.9)reveal()
+}
+$('strip').onpointercancel=$('strip').onpointerup=()=>{cutting=false;if(!opened)progress(0)}
+$('strip').onclick=$('unseal').onclick=reveal
+let page=0
+function status(x){return x.count==='0'?t('Berhalangan|Can’t make it'):x.count?t('Hadir|Attending')+' · '+x.count:''}
+function renderBook(){
+ const book=$('book'),dots=$('dots')
+ book.replaceChildren();dots.replaceChildren()
+ if(!data.wishes.length){
+  book.append(el('p',t('Tulis ucapan pertama untuk kami.|Be the first to leave us a wish.')))
+  return
+ }
+ for(let i=0;i<data.wishes.length;i+=4){
+  const group=el('div','');group.className='notes'
+  for(const x of data.wishes.slice(i,i+4)){
+   const card=el('button','');card.className='memo'
+   card.append(el('strong',x.by),el('i',x.text),el('span',status(x)))
+   card.onclick=()=>{panel(x.by,x.text);$('inner').append(el('small',status(x)))}
+   group.append(card)
+  }
+  book.append(group)
+  const b=el('button','');b.ariaLabel=t('Halaman |Page ')+(i/4+1)
+  b.onclick=()=>book.scrollTo({left:group.offsetLeft,behavior:reduce?'instant':'smooth'})
+  dots.append(b)
+ }
+ function mark(){
+  page=Math.round(book.scrollLeft/Math.max(1,book.clientWidth))
+  ;[...dots.children].forEach((b,i)=>b.setAttribute('aria-current',i===page))
+ }
+ book.onscroll=mark;book.scrollLeft=0;mark()
+}
+$('who').value=guest||data.rsvp?.name||''
+const choices=$('wish').elements.going
+function choose(){$('attendance').hidden=choices.value!=='yes'}
+if(data.rsvp&&(!guest||guest===data.rsvp.name)){
+ choices.value=data.rsvp.count==='0'?'no':'yes'
+ $('attendance').value=choices.value==='yes'?data.rsvp.count:'1'
+}
+choose()
+$('wish').onchange=choose
+$('text').oninput=()=>$('length').textContent=$('text').value.length+' / 500'
+$('wish').onsubmit=e=>{
+ e.preventDefault()
+ const by=$('who').value.trim(),text=$('text').value.trim(),count=choices.value==='yes'?$('attendance').value:'0'
+ if(!by){$('who').value='';$('who').reportValidity();return}
+ data.rsvp={name:by,count}
+ if(text){data.wishes.unshift({by,text,count});renderBook()}
+ $('text').value='';$('text').oninput()
+ const stored=save()
+ $('saved').textContent=stored?t('Tersimpan di browser ini.|Saved in this browser.'):t('Hanya di sesi ini.|Only in this session.')
+ panel(t('Terima kasih, |Thank you, ')+by+'!',text||status({count}))
+ $('inner').append(el('small',$('saved').textContent))
+ action(t('Lihat buku tamu|View guestbook'),()=>jump('wall'),true)
+}
+translate()
