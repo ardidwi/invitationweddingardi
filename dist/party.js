@@ -17,10 +17,13 @@ for(const [id,label,path] of links){
  document.querySelector('nav').append(b)
 }
 const audio=$('audio'),main=document.querySelector('main'),modal=$('modal'),light=$('light')
-const guest=(params.get('to')||location.pathname.split('/to/')[1]||'').replace(/-/g,' ').slice(0,75)
+const sheetLink=location.pathname.startsWith('/to/g_')
+const guestKey=sheetLink?location.pathname.slice(4).replace(/\/$/,''):''
+let guestState=sheetLink?'loading':'ready'
+let guest=sheetLink?'':(params.get('to')||location.pathname.split('/to/')[1]||'').replace(/-/g,' ').slice(0,75)
 const friend=params.get('group')==='friends'
 const venue='Aroem Resto & Ballroom Gading Serpong',address=venue+', Jl. Gading Serpong Boulevard Lot 83, Medang, Tangerang'
-const storageKey='party.preview.2'
+const storageKey=sheetLink?'party.link.'+guestKey:'party.preview.2'
 let data={wishes:[],seen:[]}
 try{Object.assign(data,JSON.parse(localStorage.getItem(storageKey)))}catch{}
 function save(){try{localStorage.setItem(storageKey,JSON.stringify(data));return true}catch{return false}}
@@ -29,7 +32,13 @@ function translate(){
  document.documentElement.lang=en?'en':'id'
  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t))
  $('idLang').setAttribute('aria-pressed',!en);$('enLang').setAttribute('aria-pressed',en)
- $('guest').textContent=guest||(friend?t('Sahabat kami|Our dear friend'):t('Keluarga & sahabat|Family & friends'))
+ $('openInvite').disabled=guestState==='loading'
+ $('openInvite').hidden=guestState==='invalid'
+ if(guestState==='error')$('openInvite').querySelector('span').textContent=t('Coba lagi|Try again')
+ $('guest').textContent=guestState==='loading'?t('Memeriksa undangan…|Checking invitation…'):
+ guestState==='error'?t('Daftar tamu belum bisa diakses.|Guest list unavailable.'):
+ guestState==='invalid'?t('Link tidak aktif. Hubungi Wulan atau Ardi.|Inactive link. Please contact Wulan or Ardi.'):
+ guest||(friend?t('Sahabat kami|Our dear friend'):t('Keluarga & sahabat|Family & friends'))
  $('photo').ariaLabel=t('Foto berikutnya|Next photo')
  syncMusic()
  $('routeStatus').textContent=''
@@ -89,6 +98,8 @@ $('photo').onclick=advance
 function jump(id){modal.close();if(id==='travel')$('guide').showModal();$(id).scrollIntoView({behavior:reduce?'instant':'smooth'})}
 document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>jump(b.dataset.jump))
 $('openInvite').onclick=()=>{
+ if(guestState==='error')return lookupGuest()
+ if(guestState!=='ready')return
  startMusic();$('cover').hidden=true;main.hidden=false;scrollTo(0,0)
  if(!reduce){
  document.querySelector('.oval').animate([{transform:'translateY(65px) ',opacity:0},{transform:'',opacity:1}],{duration:850,easing:'ease-out'})
@@ -345,3 +356,32 @@ $('wish').onsubmit=e=>{
  action(t('Lihat buku tamu|View guestbook'),()=>jump('wall'),true)
 }
 translate()
+
+async function lookupGuest(){
+ guestState='loading'
+ translate()
+ try{
+  if(!/^g_[0-9a-f]{32}$/.test(guestKey)){guestState='invalid';return}
+  const controller=new AbortController()
+  const timer=setTimeout(()=>controller.abort(),12000)
+  let response
+  try{
+   response=await fetch('/api/guest/'+guestKey,{cache:'no-store',signal:controller.signal})
+  }finally{clearTimeout(timer)}
+  if(response.status===404){guestState='invalid';return}
+  if(!response.ok)throw Error()
+  const row=await response.json()
+  if(!row.name||![1,2].includes(row.quota)||!['en','id'].includes(row.lang))throw Error()
+  guest=row.name
+  if(!['en','id'].includes(new URL(location.href).searchParams.get('lang')))en=row.lang==='en'
+  $('who').value=guest
+  $('who').readOnly=true
+  if(row.quota===1)$('attendance').options[1].remove()
+  choices.value=data.rsvp?(data.rsvp.count==='0'?'no':'yes'):''
+  $('attendance').value=row.quota===2&&data.rsvp?.count==='2'?'2':'1'
+  choose()
+  guestState='ready'
+ }catch{guestState='error'}
+ finally{translate()}
+}
+if(sheetLink)lookupGuest()

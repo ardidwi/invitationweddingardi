@@ -30,7 +30,7 @@ for(const blocked of [true,false]){
  const nodes={},$=id=>nodes[id]??={classList:{toggle(){}},setAttribute(){}}
  let calls=0
  const audio={paused:true,play(){calls++;if(blocked&&calls===1)return Promise.reject(Error('blocked'));this.paused=false;this.onplay();return Promise.resolve()},pause(){this.paused=true;this.onpause()}}
- const ctx={audio,$,document:{addEventListener(){}},main:{},scrollTo(){},reduce:true,t:x=>x}
+ const ctx={guestState:"ready",audio,$,document:{addEventListener(){}},main:{},scrollTo(){},reduce:true,t:x=>x}
  vm.runInNewContext(s.slice(s.indexOf('audio.volume'),s.indexOf('audio.ontimeupdate'))+s.slice(s.indexOf("$('openInvite').onclick"),s.indexOf('function el(')),ctx)
  assert.equal(audio.paused,blocked)
  $('openInvite').onclick()
