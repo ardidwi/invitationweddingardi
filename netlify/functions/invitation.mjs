@@ -1,6 +1,6 @@
 import {registry} from '../lib/registry.mjs'
 import {getStore} from '@netlify/blobs'
-import {createHmac,createHash,timingSafeEqual} from 'node:crypto'
+import {randomBytes,createHmac,createHash,timingSafeEqual} from 'node:crypto'
 import {lookupGuest} from './guest.mjs'
 export const config={path:'/api/invitation'}
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}})
@@ -12,10 +12,26 @@ export async function handle(request,store){
  try{
   const body=await request.json()
   const {token,action,count,text}=body
-  if(action==='report'){
+  if(action==='report'||action==='reportAccess'){
    const secret=process.env.WISHLIST_ADMIN_KEY
    const digest=value=>createHash('sha256').update(value).digest()
-   if(!secret||secret.length<24||typeof body.key!=='string'||!timingSafeEqual(digest(secret),digest(body.key)))return reply({},403)
+   if(!secret||secret.length<24)return reply({},403)
+   const admin=typeof body.key==='string'&&timingSafeEqual(digest(secret),digest(body.key))
+   const accessKey='report-access-v1'
+   if(action==='reportAccess'){
+    if(!admin)return reply({},403)
+    if(!['rotate','revoke'].includes(body.operation))return reply({},400)
+    const pass=body.operation==='rotate'?randomBytes(32).toString('hex'):null
+    await store().setJSON(accessKey,{hash:pass?digest(pass).toString('hex'):null})
+    return reply({pass})
+   }
+   if(!admin){
+    if(typeof body.pass!=='string'||!(/^[a-f0-9]{64}$/).test(body.pass))return reply({},403)
+    const access=await store().getWithMetadata(accessKey,{type:'json'})
+    // Only the digest of the initial private link is deployed. A revocation stores a null hash.
+    const hash=access?access.data.hash:'c267ebc306c8ffee3406fb64b916e8fe97d1ecd6462a47744bef343d70751628'
+    if(!hash||!timingSafeEqual(digest(body.pass),Buffer.from(hash,'hex')))return reply({},403)
+   }
    const record=await store().getWithMetadata('responses',{type:'json'})
    const rows=Object.values(record?.data||{}).map(({by,count,text,time})=>({by,count,text,time}))
    return reply({rows:rows.sort((a,b)=>b.time-a.time)})

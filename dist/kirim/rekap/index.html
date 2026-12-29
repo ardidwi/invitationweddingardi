@@ -26,6 +26,9 @@ article span{background:#e4ebdf;color:#34503b;padding:3px 10px;border-radius:20p
 article span.no{background:#f1e3de;color:#712e2b}
 [hidden],#notice:empty{display:none}
 @media(max-width:610px){#stats{grid-template-columns:1fr 1fr}#search{flex-basis:100%}select{flex:1}}
+details{margin:0 0 22px;padding:14px;border:1px solid #d7c9bb;border-radius:8px}
+summary{cursor:pointer;color:#681e2c}
+#newlink{width:100%;margin-top:12px}
 </style></head>
 <body><main>
 <nav><a href="/kirim/">← Kirim undangan</a><button id="logout" hidden>Keluar</button></nav>
@@ -35,6 +38,12 @@ article span.no{background:#f1e3de;color:#712e2b}
 <button id="enter">Buka rekap</button></form>
 <p id="notice" role="status"></p>
 <section id="report" hidden>
+<details id="access" hidden><summary>Kelola link privat</summary>
+<p>Siapa pun dengan link bisa membaca seluruh rekap. Mengganti atau menonaktifkan link akan memutus akses link lama saat data dimuat lagi.</p>
+<div class="row"><button id="rotate">Ganti link</button><button id="revoke">Nonaktifkan link</button></div>
+<p id="feedback" role="status"></p>
+<input readonly hidden id="newlink" aria-label="Link privat baru">
+</details>
 <div id="stats"><div><strong id="people"></strong>Orang hadir</div><div><strong id="answers"></strong>RSVP masuk</div><div><strong id="absent"></strong>Berhalangan</div><div><strong id="messages"></strong>Ucapan</div></div>
 <div class="row"><input id="search" type="search" placeholder="Cari nama atau ucapan" aria-label="Cari nama atau ucapan" autocomplete="off">
 <select id="filter" aria-label="Filter jawaban"><option value="all">Semua jawaban</option><option value="yes">Hadir</option><option value="no">Berhalangan</option><option value="text">Ada ucapan</option></select>
@@ -44,13 +53,17 @@ article span.no{background:#f1e3de;color:#712e2b}
 <script>
 const $=id=>document.getElementById(id)
 const date=new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})
-let rows=[],secret='',pending,timer
+let rows=[],secret=null,pending,timer
 function lock(){
  clearTimeout(timer)
  pending?.abort()
  pending=null
- secret=''
+ secret=null
  rows=[]
+ $('access').hidden=true
+ $('access').open=false
+ $('newlink').value=$('feedback').textContent=''
+ $('newlink').hidden=true
  $('report').hidden=$('logout').hidden=true
  $('login').hidden=false
  $('enter').disabled=$('refresh').disabled=false
@@ -87,21 +100,22 @@ function render(){
   if(r.text)add(card,'p',r.text)
  }
 }
-async function load(key){
+async function load(auth){
  const request=pending=new AbortController()
  const timeout=setTimeout(()=>request.abort(),15000)
  $('enter').disabled=$('refresh').disabled=true
  $('notice').textContent='Memuat jawaban…'
  try{
-  const response=await fetch('/api/invitation',{method:'POST',cache:'no-store',signal:request.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'report',key})})
+  const response=await fetch('/api/invitation',{method:'POST',cache:'no-store',signal:request.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'report',...auth})})
   if(request!==pending)return
-  if(response.status===403){lock();$('notice').textContent='Kunci admin tidak cocok.';return}
+  if(response.status===403){lock();$('notice').textContent=auth.pass?'Link privat tidak berlaku. Minta link terbaru.':'Kunci admin tidak cocok.';return}
   if(!response.ok)throw Error()
   const data=await response.json()
   if(request!==pending)return
   rows=data.rows
   render()
-  secret=key
+  secret=auth
+  $('access').hidden=!auth.key
   resetTimer()
   $('key').value=''
   $('notice').textContent=''
@@ -114,10 +128,43 @@ async function load(key){
   if(pending===request){pending=null;$('enter').disabled=$('refresh').disabled=false}
  }
 }
-$('login').onsubmit=e=>{e.preventDefault();load($('key').value)}
+$('login').onsubmit=e=>{e.preventDefault();load({key:$('key').value})}
 $('logout').onclick=lock
 $('refresh').onclick=()=>load(secret)
 $('search').oninput=$('filter').onchange=render
 for(const event of ['pointerdown','keydown','scroll'])window.addEventListener(event,resetTimer,{passive:true})
 window.addEventListener('pagehide',lock)
+async function changeAccess(operation){
+ const admin=secret
+ if(!admin?.key||!confirm(operation==='rotate'?'Ganti link dan matikan link lama?':'Nonaktifkan link privat sekarang?'))return
+ $('rotate').disabled=$('revoke').disabled=true
+ $('newlink').hidden=true
+ $('newlink').value=''
+ $('feedback').textContent='Memproses…'
+ try{
+  const response=await fetch('/api/invitation',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reportAccess',key:admin.key,operation})})
+  if(!response.ok)throw Error()
+  const {pass}=await response.json()
+  if(secret!==admin)return
+  $('feedback').textContent=pass?'Salin dan simpan link baru ini sebelum keluar.':'Link privat sudah dinonaktifkan.'
+  if(pass){
+   $('newlink').value=location.origin+'/kirim/rekap/#r='+pass
+   $('newlink').hidden=false
+   $('newlink').select()
+  }
+ }catch{if(secret===admin)$('feedback').textContent='Status link belum bisa dikonfirmasi. Silakan coba lagi.'}
+ finally{$('rotate').disabled=$('revoke').disabled=false}
+}
+$('rotate').onclick=()=>changeAccess('rotate')
+$('revoke').onclick=()=>changeAccess('revoke')
+function openLink(){
+ if(!location.hash.startsWith('#r='))return
+ const pass=location.hash.slice(3)
+ history.replaceState(null,'',location.pathname)
+ lock()
+ $('login').hidden=true
+ load({pass}).finally(()=>{if(!secret&&!pending)$('login').hidden=false})
+}
+window.addEventListener('hashchange',openLink)
+openLink()
 </script></body></html>
