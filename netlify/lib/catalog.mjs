@@ -36,10 +36,10 @@ export const products = [
     "image": "/products/6.webp"
   },
   {
-    "id": "28724010358",
-    "name": "Idealife · Garment steamer GS-2701",
-    "url": "https://s.shopee.co.id/6L79ccg1Si",
-    "image": "/products/7.webp"
+    "id": "43533070572",
+    "name": "Midea · Air Purifier KJ300G-A1S",
+    "url": "https://s.shopee.co.id/4fyvv1ccxg",
+    "image": "/products/midea-43533070572.webp"
   },
   {
     "id": "56618894964",
