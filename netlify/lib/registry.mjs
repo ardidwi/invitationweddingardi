@@ -33,7 +33,7 @@ export async function registry(store,body,owner){
  for(let i=0;i<5;i++){
   const old=await db.getWithMetadata(key,{type:'json'})
   const state=old?.data||{address:process.env.WISHLIST_ADDRESS||'',extra:[],claims:{}}
-  const items=[...products,...state.extra]
+  const items=[...products,...state.extra.filter(x=>!products.some(p=>p.id===x.id))]
   if(admin && body.save){
    if(typeof body.address!=='string'||body.address.length>700)return invalid()
    state.address=body.address.trim()

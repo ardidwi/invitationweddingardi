@@ -112,5 +112,11 @@ export const products = [
     "name": "Sharp · AC ¾ PK AH-A7BEY",
     "url": "https://id.shp.ee/rvjWeWuc",
     "image": "/products/19.webp"
+  },
+  {
+    "id": "7417068283",
+    "name": "Kulkas LG 2 pintu (Pengiriman Tangsel)",
+    "url": "https://id.shp.ee/hYw84QLN",
+    "image": "/products/20.webp"
   }
 ]
