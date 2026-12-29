@@ -54,9 +54,12 @@ for(const lang of ['id','en'])$(lang+'Lang').onclick=()=>{
  en=lang==='en';const url=new URL(location.href);url.searchParams.set('lang',lang);history.replaceState(null,'',url);translate()
 }
 audio.volume=.58
-let manuallyPaused=false
+let manuallyPaused=false,needsTap=false
 function syncMusic(){
  const active=!audio.paused
+ if(active||manuallyPaused)needsTap=false
+ const label=$('openInvite').querySelector?.('span')
+ if(label&&guestState==='ready')label.textContent=t(needsTap?'Buka undangan dengan musik|Open with music':label.dataset.t)
  if(!active)globalThis.inviteInk?.stop()
  $('music').classList.toggle('on',active)
  $('music').setAttribute('aria-pressed',String(active))
@@ -66,9 +69,12 @@ function syncMusic(){
 function startMusic(gesture=false){
  if(manuallyPaused)return
  if(gesture)globalThis.inviteInk?.unlock()
- if(audio.paused || (gesture && audio.readyState<3))audio.play().catch(syncMusic)
+ if(audio.paused || (gesture && audio.readyState<3))audio.play().catch(err=>{
+  if(err.name==='NotAllowedError' && audio.paused && !manuallyPaused)needsTap=true
+  syncMusic()
+ })
 }
-function pauseMusic(){manuallyPaused=true;audio.pause()}
+function pauseMusic(){manuallyPaused=true;audio.autoplay=false;audio.pause();syncMusic()}
 audio.onplay=audio.onpause=syncMusic
 $('music').onclick=$('toggleSong').onclick=()=>{
  if(!audio.paused)return pauseMusic()
@@ -77,6 +83,12 @@ $('music').onclick=$('toggleSong').onclick=()=>{
 }
 $('spotLink').href=$('spotify').href
 $('spotLink').onclick=$('spotify').onclick=pauseMusic
+// A tap inside an in-app browser may not dispatch a click on a non-button.
+document.addEventListener('touchend',e=>{
+ if(e.isTrusted && !$('cover').hidden && audio.paused &&
+    !e.target.closest('#music,#spotify,#openInvite'))startMusic(true)
+},{passive:true,capture:true})
+audio.onplaying=syncMusic
 // Retry inside a real gesture if the browser blocked playback on arrival.
 document.addEventListener('click',e=>{
  if(e.isTrusted && !e.target.closest('#music,#toggleSong,#spotify,#spotLink,#openInvite,#closeInvite'))startMusic(true)
