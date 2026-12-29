@@ -12,9 +12,9 @@ section{display:flex;gap:10px;margin:14px 0;align-items:center}a,button{font:inh
 <small>24 · 01 · 2027</small><h1>Kirim undangan</h1>
 <img id="photo" alt="Kartu undangan Wulan dan Ardi" src="/adwp-card-v3.jpg">
 <section><button id="copy" class="primary">Salin foto</button><a href="/adwp-card-v3.jpg" download="Wulan-Ardi.jpg">Unduh JPG</a></section>
-<section><label for="link">Link pribadi dari spreadsheet</label><select id="lang" aria-label="Bahasa pesan"><option>ID</option><option>EN</option></select></section>
+<section><label for="link">Link pribadi dari spreadsheet</label><select id="lang" disabled aria-label="Bahasa pesan"><option>ID</option><option>EN</option></select></section>
 <input id="link" type="url" autocomplete="off" spellcheck="false" placeholder="Tempel link kolom F atau G">
-<p id="info">Link hanya diproses di perangkat ini. Pastikan penerima sesuai dengan baris tamu di spreadsheet.</p>
+<p id="info" aria-live="polite">Nama dan bahasa diambil dari daftar tamu. Bahasa caption bisa diubah setelah nama muncul.</p><button id="retry" hidden>Coba lagi</button>
 <div id="output" hidden><textarea id="caption" aria-label="Pesan undangan" rows="7"></textarea>
 <section><button id="text" class="primary">Salin caption</button><button id="share" hidden>Bagikan foto & pesan</button></section></div>
 <p>Di WhatsApp Web, tempel foto dulu. Setelah foto muncul, salin caption dari sini dan tempel di bawah foto. Periksa link sebelum mengirim.</p>
@@ -32,20 +32,52 @@ function personal(value){
  if(u.origin!==location.origin||u.username||u.password)throw Error()
  const key=u.pathname.replace(/\/$/,'')==='/undangan'?u.hash.slice(1):u.pathname.match(/^\/to\/(g_[a-f0-9]{32})\/?$/)?.[1]
  if(!/^g_[a-f0-9]{32}$/.test(key||''))throw Error()
- return u.href
+ return {url:u.href,key,lang:u.searchParams.get('lang')}
 }
-function refresh(){
- say('');$('output').hidden=true;$('caption').value=''
- const input=$('link').value.trim()
- if(!input)return
- let url
- try{url=personal(input)}catch{return say('Tempel satu link tamu lengkap, termasuk kode pribadinya.')}
- const id='Kami mengundangmu untuk merayakan pernikahan kami.\n\nMinggu, 24 Januari 2027\nAroem Resto & Ballroom, Gading Serpong\n\nUndangan dan RSVP'
- const en='We would love to celebrate our wedding with you.\n\nSunday, 24 January 2027\nAroem Resto & Ballroom, Gading Serpong\n\nInvitation and RSVP'
- $('caption').value='*Wulan & Ardi*\n\n'+($('lang').value==='EN'?en:id)+'\n'+url
+let guest=null,revision=0,pending
+function compose(){
+ if(!guest)return
+ const en=$('lang').value==='EN'
+ const greeting=(en?'Dear ':'Yth. ')+'*'+guest.name+'*'
+ const body=en?'We would love to celebrate our wedding with you.\n\nSunday, 24 January 2027\nAroem Resto & Ballroom, Gading Serpong\n\nInvitation and RSVP':'Dengan penuh sukacita, kami mengundang Anda untuk merayakan hari pernikahan kami.\n\nMinggu, 24 Januari 2027\nAroem Resto & Ballroom, Gading Serpong\n\nUndangan dan RSVP'
+ $('caption').value=greeting+',\n\n*Wulan & Ardi*\n\n'+body+'\n'+guest.url
  $('output').hidden=false
 }
-$('link').oninput=$('lang').onchange=refresh
+async function refresh(){
+ const version=++revision
+ pending?.abort()
+ guest=null
+ say('');$('output').hidden=true;$('caption').value='';$('retry').hidden=true
+ $('info').textContent='Nama dan bahasa diambil dari daftar tamu. Bahasa caption bisa diubah setelah nama muncul.'
+ $('lang').disabled=true
+ const input=$('link').value.trim()
+ if(!input)return
+ let link
+ try{link=personal(input)}catch{return say('Tempel satu link tamu lengkap, termasuk kode pribadinya.')}
+ const controller=pending=new AbortController()
+ const timer=setTimeout(()=>controller.abort(),15000)
+ $('info').textContent='Mencari nama tamu…'
+ try{
+  const response=await fetch('/api/guest/'+link.key,{cache:'no-store',signal:controller.signal})
+  if(version!==revision)return
+  if(response.status===404){$('info').textContent='Link tidak aktif atau tamu tidak ditemukan. Periksa baris tamu di spreadsheet.';return}
+  if(!response.ok)throw Error()
+  const row=await response.json()
+  if(version!==revision)return
+  if(typeof row.name!=='string'||!row.name.trim()||!['id','en'].includes(row.lang))throw Error()
+  guest={url:link.url,name:row.name.trim().replace(/\s+/g,' ')}
+  $('lang').value=(['id','en'].includes(link.lang)?link.lang:row.lang).toUpperCase()
+  $('lang').disabled=false
+  $('info').textContent='Untuk '+guest.name+' · Periksa nama sebelum mengirim.'
+  compose()
+ }catch{
+  if(version!==revision)return
+  $('info').textContent='Daftar tamu belum bisa diakses.'
+  $('retry').hidden=false
+ }finally{clearTimeout(timer)}
+}
+$('retry').onclick=$('link').oninput=refresh
+$('lang').onchange=()=>{say('');compose()}
 $('copy').onclick=async()=>{
  try{
  if(!$('photo').naturalWidth) return say('Tunggu foto selesai dimuat, lalu coba lagi.')
