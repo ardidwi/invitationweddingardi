@@ -30,7 +30,7 @@ for(const blocked of [true,false]){
  const nodes={},$=id=>nodes[id]??={classList:{toggle(){}},setAttribute(){}}
  let calls=0
  const audio={paused:true,play(){calls++;if(blocked&&calls===1)return Promise.reject(Error('blocked'));this.paused=false;this.onplay();return Promise.resolve()},pause(){this.paused=true;this.onpause()}}
- const ctx={guestState:"ready",audio,$,document:{addEventListener(){}},main:{},scrollTo(){},reduce:true,t:x=>x}
+ const ctx={window:{},clearTimeout,guestState:"ready",audio,$,document:{addEventListener(){}},main:{},scrollTo(){},reduce:true,t:x=>x}
  vm.runInNewContext(s.slice(s.indexOf('audio.volume'),s.indexOf('audio.ontimeupdate'))+s.slice(s.indexOf("$('openInvite').onclick"),s.indexOf('function el(')),ctx)
  assert.equal(audio.paused,blocked)
  $('openInvite').onclick()
@@ -63,3 +63,16 @@ assert(s.includes('setInterval(advance,2000)'))
 assert(h.includes('together15.mp3')&&h.includes('min="15"'))
 assert(!/yesCount|noCount|peopleCount|Guests attending|Total tamu hadir/.test(s+h))
 assert(h.includes('id="wish"') && h.includes('id="attendance"'))
+assert(h.includes('https://open.spotify.com/embed/playlist/69x8TXRhO6dpW94K0V97NE?utm_source=generator&amp;si=7c48bfe2042b47f4'))
+assert(h.includes('width="100%" height="352"'))
+assert(h.includes('Bapak Handoko Sigit &amp;')&&h.includes('Ibu Djois Ariani'))
+{
+ let resume,plays=0
+ const audio={paused:false,pause(){this.paused=true}}
+ const ctx={audio,spotifyActive:false,resumeTimer:null,clearTimeout(){},setTimeout(fn){resume=fn},main:{hidden:false},document:{hidden:false},startMusic(){plays++}}
+ vm.runInNewContext(s.slice(s.indexOf('function spotifyState'),s.indexOf('window.onSpotifyIframeApiReady')),ctx)
+ ctx.spotifyState({isPaused:false})
+ assert(audio.paused&&ctx.spotifyActive)
+ ctx.spotifyState({isPaused:true,isBuffering:false})
+ resume();assert.equal(plays,1)
+}

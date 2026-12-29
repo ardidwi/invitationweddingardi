@@ -29,7 +29,10 @@ const venue='Aroem Resto & Ballroom Gading Serpong',address=venue+', Jl. Gading 
 const storageKey=sheetLink?'party.link.'+guestKey:'party.preview.2'
 let data={wishes:[],seen:[]}
 try{Object.assign(data,JSON.parse(localStorage.getItem(storageKey)))}catch{}
-function save(){try{localStorage.setItem(storageKey,JSON.stringify(data));return true}catch{return false}}
+// Shared wishes always come from the server, never a stale local copy.
+if(sheetLink)data.wishes=[]
+else data.wishes=data.wishes.filter(w=>!(w.by?.trim().toUpperCase()==='TEST ICT'&&w.text?.trim()==='May every trip give you stories that still make you laugh years later.'))
+function save(){try{localStorage.setItem(storageKey,JSON.stringify(sheetLink?{seen:data.seen}:data));return true}catch{return false}}
 function translate(){
  $('cal').href='https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:'Wulan & Ardi',dates:'20270124T010000Z/20270124T060000Z',ctz:'Asia/Jakarta',details:t('Akad nikah 08.00 WIB · Resepsi 11.00–13.00 WIB|Ceremony 8:00 AM WIB · Reception 11:00 AM–1:00 PM WIB'),location:address})
  document.documentElement.lang=en?'en':'id'
@@ -56,6 +59,7 @@ for(const lang of ['id','en'])$(lang+'Lang').onclick=()=>{
  en=lang==='en';const url=new URL(location.href);url.searchParams.set('lang',lang);history.replaceState(null,'',url);translate()
 }
 audio.volume=.58
+let spotifyActive=false,spotifyController=null,resumeTimer
 let manuallyPaused=false,needsTap=false
 function syncMusic(){
  const active=!audio.paused
@@ -69,7 +73,7 @@ function syncMusic(){
  $('toggleSong').textContent=active?'Ⅱ':'▶'
 }
 function startMusic(gesture=false){
- if(manuallyPaused)return
+ if(manuallyPaused||spotifyActive)return
  if(gesture)globalThis.inviteInk?.unlock()
  if(audio.paused || (gesture && audio.readyState<3))audio.play().catch(err=>{
   if(err.name==='NotAllowedError' && audio.paused && !manuallyPaused)needsTap=true
@@ -80,6 +84,9 @@ function pauseMusic(){manuallyPaused=true;audio.autoplay=false;audio.pause();syn
 audio.onplay=audio.onpause=syncMusic
 $('music').onclick=$('toggleSong').onclick=()=>{
  if(!audio.paused)return pauseMusic()
+ clearTimeout(resumeTimer)
+ if(spotifyActive)spotifyController?.pause()
+ spotifyActive=false
  manuallyPaused=false
  startMusic(true)
 }
@@ -96,6 +103,29 @@ document.addEventListener('click',e=>{
  if(e.isTrusted && !e.target.closest('#music,#toggleSong,#spotify,#spotLink,#openInvite,#closeInvite'))startMusic(true)
 },true)
 startMusic()
+// As in Iqbal's invitation, keep a plain embed if the controller fails to load.
+
+function spotifyState({isPaused,isBuffering}){
+ if(typeof isPaused!=='boolean')return
+ clearTimeout(resumeTimer)
+ if(!isPaused){
+  spotifyActive=true
+  if(!audio.paused)audio.pause()
+ }else if(spotifyActive&&!isBuffering){
+  resumeTimer=setTimeout(()=>{
+   spotifyActive=false
+   if(!main.hidden&&!document.hidden)startMusic()
+  },950)
+ }
+}
+window.onSpotifyIframeApiReady=api=>{
+ const frame=$('spotifyEmbed')
+ const playlist=new URL(frame.src).pathname.split('/').pop()
+ api.createController(frame,{uri:'spotify:playlist:'+playlist,width:'100%',height:352},controller=>{
+  spotifyController=controller
+  controller.addListener('playback_update',event=>spotifyState(event.data))
+ })
+}
 function stamp(n){return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')}
 audio.ontimeupdate=()=>{
  $('scrub').value=audio.currentTime+15
@@ -130,7 +160,7 @@ $('openInvite').onclick=()=>{
  document.querySelectorAll('section:not(#home) h2,.pair,#event img,#grid button').forEach(n=>obs.observe(n))
  }
 }
-$('closeInvite').onclick=()=>{main.hidden=true;$('cover').hidden=false;scrollTo(0,0);audio.pause()}
+$('closeInvite').onclick=()=>{main.hidden=true;spotifyController?.pause();$('cover').hidden=false;scrollTo(0,0);audio.pause()}
 function el(tag,str){const n=document.createElement(tag);n.textContent=str;return n}
 function action(label,fn,primary=false){
  const b=el('button',label);b.onclick=fn;if(primary)b.className='cta';$('inner').append(b)
