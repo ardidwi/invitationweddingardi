@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Rekap RSVP · Wulan &amp; Ardi</title>
+<style>
+@font-face{font-family:J;src:url(/Jost_400Regular.woff)}
+@font-face{font-family:P;src:url(/Parisienne.woff)}
+*{box-sizing:border-box}body{margin:0;background:#f8f5ed;color:#372623;font:16px/1.5 J,sans-serif}
+main{max-width:890px;margin:auto;padding:22px 18px 60px}
+a,button,h1,b{color:#681e2c}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+nav{border-bottom:1px solid #d7c9bb;padding-bottom:14px}a{text-underline-offset:4px}
+header{text-align:center;margin:38px 0 26px}small{letter-spacing:2px;text-transform:uppercase;font-size:12px}
+h1{font:normal clamp(38px,7vw,58px)/1.15 P,serif;margin:12px 0}
+form{max-width:392px;margin:auto;padding:24px;background:#fffdf8;border:1px solid #dfd3c6;border-radius:14px}
+button,input,select{font:inherit;background:#fffdf9;padding:10px 13px;border:1px solid #c6b2a4;border-radius:7px;color:inherit;min-width:0}
+button{cursor:pointer;color:#681e2c}button:disabled{opacity:.5}
+form input,form button{display:block;width:100%;margin-top:10px}form button,#refresh{background:#681e2c;color:white}
+#notice{text-align:center;color:#892338}#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0}
+#stats div{background:#efe7db;padding:14px;border-radius:10px}#stats div:first-child{background:#681e2c;color:white}
+strong{display:block;font:36px Georgia,serif;margin-bottom:6px}
+#search{flex:1}article{padding:18px 0;border-top:1px solid #dacfc3;overflow-wrap:anywhere}article b{font-size:19px}
+time,#total{font-size:14px;color:#746459}article p{margin:9px 0 0;white-space:pre-wrap}
+article span{background:#e4ebdf;color:#34503b;padding:3px 10px;border-radius:20px;font-size:14px}
+article span.no{background:#f1e3de;color:#712e2b}
+[hidden],#notice:empty{display:none}
+@media(max-width:610px){#stats{grid-template-columns:1fr 1fr}#search{flex-basis:100%}select{flex:1}}
+</style></head>
+<body><main>
+<nav><a href="/kirim/">← Kirim undangan</a><button id="logout" hidden>Keluar</button></nav>
+<header><small>Wulan &amp; Ardi · 24 Jan 2027</small><h1>RSVP &amp; Ucapan</h1></header>
+<form id="login"><label for="key">Kunci admin wishlist</label>
+<input id="key" type="password" autocomplete="off" required>
+<button id="enter">Buka rekap</button></form>
+<p id="notice" role="status"></p>
+<section id="report" hidden>
+<div id="stats"><div><strong id="people"></strong>Orang hadir</div><div><strong id="answers"></strong>RSVP masuk</div><div><strong id="absent"></strong>Berhalangan</div><div><strong id="messages"></strong>Ucapan</div></div>
+<div class="row"><input id="search" type="search" placeholder="Cari nama atau ucapan" aria-label="Cari nama atau ucapan" autocomplete="off">
+<select id="filter" aria-label="Filter jawaban"><option value="all">Semua jawaban</option><option value="yes">Hadir</option><option value="no">Berhalangan</option><option value="text">Ada ucapan</option></select>
+<button id="refresh">Perbarui</button></div>
+<p id="total" aria-live="polite"></p><div id="list"></div>
+</section></main>
+<script>
+const $=id=>document.getElementById(id)
+const date=new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})
+let rows=[],secret='',pending,timer
+function lock(){
+ clearTimeout(timer)
+ pending?.abort()
+ pending=null
+ secret=''
+ rows=[]
+ $('report').hidden=$('logout').hidden=true
+ $('login').hidden=false
+ $('enter').disabled=$('refresh').disabled=false
+ $('key').value=$('search').value=$('notice').textContent=''
+ $('filter').value='all'
+ render()
+}
+function resetTimer(){
+ clearTimeout(timer)
+ if(secret)timer=setTimeout(lock,15*60*1000)
+}
+function add(parent,tag,text,cls=''){
+ const n=document.createElement(tag)
+ n.className=cls
+ n.textContent=text
+ parent.append(n)
+ return n
+}
+function render(){
+ const q=$('search').value.trim().toLowerCase(),filter=$('filter').value
+ const matches=rows.filter(r=>(r.by+' '+r.text).toLowerCase().includes(q)&&
+  (filter==='all'||(filter==='yes'&&r.count>0)||(filter==='no'&&r.count===0)||(filter==='text'&&r.text)))
+ $('people').textContent=rows.reduce((n,r)=>n+r.count,0)
+ $('answers').textContent=rows.length
+ $('absent').textContent=rows.filter(r=>r.count===0).length
+ $('messages').textContent=rows.filter(r=>r.text).length
+ $('total').textContent=!rows.length?'Belum ada RSVP masuk.':!matches.length?'Tidak ada jawaban yang cocok.':matches.length+' dari '+rows.length+' jawaban · Terbaru dulu'
+ $('list').replaceChildren()
+ for(const r of matches){
+  const card=add($('list'),'article',''),line=add(card,'div','','row')
+  add(line,'b',r.by)
+  add(line,'span',r.count?'Hadir · '+r.count+' orang':'Berhalangan',r.count?'':'no')
+  add(card,'time',date.format(r.time)+' WIB')
+  if(r.text)add(card,'p',r.text)
+ }
+}
+async function load(key){
+ const request=pending=new AbortController()
+ const timeout=setTimeout(()=>request.abort(),15000)
+ $('enter').disabled=$('refresh').disabled=true
+ $('notice').textContent='Memuat jawaban…'
+ try{
+  const response=await fetch('/api/invitation',{method:'POST',cache:'no-store',signal:request.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'report',key})})
+  if(request!==pending)return
+  if(response.status===403){lock();$('notice').textContent='Kunci admin tidak cocok.';return}
+  if(!response.ok)throw Error()
+  const data=await response.json()
+  if(request!==pending)return
+  rows=data.rows
+  render()
+  secret=key
+  resetTimer()
+  $('key').value=''
+  $('notice').textContent=''
+  $('login').hidden=true
+  $('report').hidden=$('logout').hidden=false
+ }catch{
+  if(pending===request)$('notice').textContent=secret?'Gagal memperbarui. Data sebelumnya masih ditampilkan.':'Rekap belum bisa dimuat. Coba lagi.'
+ }finally{
+  clearTimeout(timeout)
+  if(pending===request){pending=null;$('enter').disabled=$('refresh').disabled=false}
+ }
+}
+$('login').onsubmit=e=>{e.preventDefault();load($('key').value)}
+$('logout').onclick=lock
+$('refresh').onclick=()=>load(secret)
+$('search').oninput=$('filter').onchange=render
+for(const event of ['pointerdown','keydown','scroll'])window.addEventListener(event,resetTimer,{passive:true})
+window.addEventListener('pagehide',lock)
+</script></body></html>

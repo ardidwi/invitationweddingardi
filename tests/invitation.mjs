@@ -33,3 +33,21 @@ assert.deepEqual(await gifts(),[])
 delete process.env.BCA_ARDI
 assert.deepEqual(await gifts(),[])
 console.log('Private account selection, spoofed input, missing data and duplicates passed')
+
+const report=key=>handle(new Request('https://example.com',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'report',key})}),store)
+delete process.env.WISHLIST_ADMIN_KEY
+assert.equal((await report('')).status,403)
+process.env.WISHLIST_ADMIN_KEY='a'.repeat(30)
+for(const key of [undefined,null,'wrong','g_'+'1'.repeat(32)]){
+ const res=await report(key)
+ assert.equal(res.status,403)
+ assert.deepEqual(await res.json(),{})
+}
+const res=await report('a'.repeat(30))
+assert.match(res.headers.get('cache-control'),/no-store/)
+const {rows}=await res.json()
+assert.equal(rows.length,2)
+assert.equal(rows.find(r=>r.count===2).text,'Hello')
+assert(rows.some(r=>r.count===0))
+assert.deepEqual(Object.keys(rows[0]).sort(),['by','count','text','time'])
+console.log('Admin-only RSVP report passed')

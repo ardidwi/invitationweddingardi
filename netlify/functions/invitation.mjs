@@ -1,6 +1,6 @@
 import {registry} from '../lib/registry.mjs'
 import {getStore} from '@netlify/blobs'
-import {createHmac} from 'node:crypto'
+import {createHmac,createHash,timingSafeEqual} from 'node:crypto'
 import {lookupGuest} from './guest.mjs'
 export const config={path:'/api/invitation'}
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}})
@@ -12,6 +12,14 @@ export async function handle(request,store){
  try{
   const body=await request.json()
   const {token,action,count,text}=body
+  if(action==='report'){
+   const secret=process.env.WISHLIST_ADMIN_KEY
+   const digest=value=>createHash('sha256').update(value).digest()
+   if(!secret||secret.length<24||typeof body.key!=='string'||!timingSafeEqual(digest(secret),digest(body.key)))return reply({},403)
+   const record=await store().getWithMetadata('responses',{type:'json'})
+   const rows=Object.values(record?.data||{}).map(({by,count,text,time})=>({by,count,text,time}))
+   return reply({rows:rows.sort((a,b)=>b.time-a.time)})
+  }
   if(action==='manage')return await registry(store,body)
   if(typeof token!=='string'||!['gift','summary','submit','wishlist','purchase'].includes(action))return reply({},400)
   const verified=await lookupGuest({method:'GET'},{params:{token}},action==='gift')
