@@ -133,7 +133,7 @@ audio.ontimeupdate=()=>{
 }
 $('scrub').oninput=()=>audio.currentTime=Math.max(0,$('scrub').value-15)
 const imagePath=n=>'album/VBH-'+n+'.webp'
-const booth=['2540309','9736','9667','2540364']
+const booth=['9631','2540309','9741','9736','9667','2540364']
 let frame=0
 function advance(){
  if(document.hidden||$('cover').hidden)return
@@ -144,7 +144,7 @@ function advance(){
 $('photo').onclick=advance
 if(!reduce){
  booth.slice(1).forEach(id=>{const preload=new Image();preload.src=imagePath(id)})
- setInterval(advance,2000)
+ setInterval(advance,4000)
 }
 
 function jump(id){modal.close();if(id==='travel')return showGuide();$(id).scrollIntoView({behavior:reduce?'instant':'smooth'})}
