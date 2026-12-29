@@ -265,9 +265,12 @@ function doodle(i){
 $('envelope').querySelector('em').append(doodle(0))
 let wheelRotation=0,wheelSpinning=false
 marks.forEach((m,i)=>{const n=el('span','');n.append(doodle(i));n.style.transform='rotate('+(i*45+22.5)+'deg)';$('wheelDisc').append(n)})
-function updateWheel(r){wheelRotation=r;$('wheelDisc').style.transform='rotate('+r+'deg)'}
+function updateWheel(r){
+ if(!reduce&&Math.floor(r/45)!==Math.floor(wheelRotation/45))window.inviteInk?.wheelSound?.('tick')
+ wheelRotation=r;$('wheelDisc').style.transform='rotate('+r+'deg)'}
 function spinWheel(power=1,direction=1){
  if(wheelSpinning)return
+ if(!audio.paused)window.inviteInk?.unlock()
  wheelSpinning=true;$('wheelHub').disabled=true
  const from=wheelRotation,begin=performance.now(),travel=360*(2+power)+Math.random()*360
  let stop=Math.round((from+direction*travel+22.5)/45)*45-22.5
@@ -348,6 +351,7 @@ function showDoaResult(i){
  if(!data.seen.includes(i)){data.seen.push(i);save();collection()}
  const text=t(daftarDoa[i])
  panel(t('Untuk Wulan & Ardi|For Wulan & Ardi'),text)
+ window.inviteInk?.wheelSound?.('result')
  $('inner').prepend(doodle(i))
  action(t('Pakai ucapan ini|Use this wish'),async()=>{
   if($('text').value.trim()&&!await weddingNotice({title:t('Ganti ucapan?|Replace your wish?'),message:t('Ucapan yang sudah kamu tulis akan diganti dengan ucapan ini.|This wish will replace the message you’ve written.'),cancel:t('Batal|Cancel'),accept:t('Ganti ucapan|Replace')}))return

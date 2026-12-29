@@ -77,7 +77,36 @@
       mix(.34,.14)
     }catch{/* Gift opening remains available with audio disabled. */}
   }
+  const wheelBuffers=new Map(),playing=new Set()
+  function wheelSound(kind){
+    if(document.hidden||audio.paused||audio.muted)return
+    try{
+      unlock()
+      if(!ctx)return
+      if(!wheelBuffers.has(kind)){
+        const bell=kind==='result',rate=ctx.sampleRate
+        const buf=ctx.createBuffer(1,Math.ceil(rate*(bell ? .86 : .04)),rate)
+        const samples=buf.getChannelData(0)
+        for(let i=0;i<samples.length;i++){
+          const t=i/rate,w=2*Math.PI*t
+          // A glass bell with inharmonic overtones, or a short wooden click.
+          samples[i]=bell
+            ? Math.min(1,t/.006)*Math.exp(-6*t)*(.17*Math.sin(932*w)+.08*Math.sin(2447*w)+.04*Math.sin(3850*w))
+            : Math.exp(-155*t)*(.22*Math.sin(1160*w)+.12*Math.sin(2140*w)+.08*(Math.random()*2-1))
+        }
+        wheelBuffers.set(kind,buf)
+      }
+      const node=ctx.createBufferSource()
+      node.buffer=wheelBuffers.get(kind)
+      node.connect(ctx.destination)
+      node.onended=()=>{playing.delete(node);node.disconnect()}
+      node.start()
+      playing.add(node)
+    }catch{/* The wheel also works without Web Audio. */}
+  }
   function stop(){
+    for(const node of playing){node.stop();node.disconnect()}
+    playing.clear()
     restoreAt=0
     if(musicGain){
       musicGain.cancelScheduledValues(ctx.currentTime)
@@ -162,7 +191,7 @@
   runs.forEach((_,node)=>watch.observe(node))
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
   audio.addEventListener('pause',stop)
-  window.inviteInk={stop,snip,unlock,open(sound){
+  window.inviteInk={stop,snip,wheelSound,unlock,open(sound){
     if(sound)unlock()
     begin(sound)
   }}

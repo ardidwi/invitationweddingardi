@@ -34,3 +34,15 @@ assert.equal(starts,2)
 assert.deepEqual(levels,[.34,.58,.58,.32,.58])
 assert(!audio.paused)
 console.log('Partial drag, mute, snip throttle and continuous music gain checks passed')
+const wheel={window:{inviteInk:{wheelSound:test.wheelSound}},reduce:false,$}
+vm.runInNewContext(script.slice(script.indexOf('let wheelRotation'),script.indexOf('marks.forEach((m,i)=>{const n='))+
+ script.slice(script.indexOf('function updateWheel('),script.indexOf('function spinWheel(')),wheel)
+for(const angle of [12,46,48,40])wheel.updateWheel(angle)
+assert.equal(starts,4)
+test.wheelSound('result')
+assert.equal(starts,5)
+audio.paused=true
+test.wheelSound('result')
+wheel.updateWheel(90)
+assert.equal(starts,5)
+test.stop()
