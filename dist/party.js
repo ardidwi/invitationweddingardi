@@ -56,6 +56,7 @@ audio.volume=.58
 let manuallyPaused=false
 function syncMusic(){
  const active=!audio.paused
+ if(!active)globalThis.inviteInk?.stop()
  $('music').classList.toggle('on',active)
  $('music').setAttribute('aria-pressed',String(active))
  $('music').ariaLabel=$('toggleSong').ariaLabel=t(active?'Jeda musik|Pause music':'Putar musik|Play music')
@@ -102,6 +103,7 @@ $('openInvite').onclick=()=>{
  if(guestState!=='ready')return
  startMusic();$('cover').hidden=true;main.hidden=false;scrollTo(0,0)
  if(!reduce){
+ globalThis.inviteInk?.open(!manuallyPaused)
  document.querySelector('.oval').animate([{transform:'translateY(65px) ',opacity:0},{transform:'',opacity:1}],{duration:850,easing:'ease-out'})
  const obs=new IntersectionObserver(entries=>entries.filter(e=>e.isIntersecting).forEach(({target})=>{obs.unobserve(target);target.animate([{opacity:0,transform:'translateY(25px)'},{opacity:1,transform:'none'}],650)}))
  document.querySelectorAll('section:not(#home) h2,.pair,#event img,#grid button').forEach(n=>obs.observe(n))

@@ -56,5 +56,5 @@ assert(!fs.existsSync('dist/album/VBH-2540274.webp'))
 assert(h.includes('Lihat semua 26 foto|See all 26 photos'))
 assert(!photos.includes('0076') && !fs.existsSync('dist/album/VBH-0076.webp'))
 
-assert(h.includes('property="og:image" content="https://adwpwedding.netlify.app/wulan-ardi-240127.jpg"'))
-assert(fs.existsSync('dist/wulan-ardi-240127.jpg'))
+assert(h.includes('property="og:image" content="https://adwpwedding.netlify.app/adwp-card-v3.jpg"'))
+assert(fs.existsSync('dist/adwp-card-v3.jpg'))

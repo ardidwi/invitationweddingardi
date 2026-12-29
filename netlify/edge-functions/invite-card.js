@@ -7,7 +7,10 @@ export default async function inviteCard(request, context) {
   const url = new URL(request.url)
   const path = url.pathname.replace(/[&"'<>`]/g, c => encodeURIComponent(c).replace(/'/g,'%27'))
   const lang = url.searchParams.get('lang')
-  const suffix = ['en','id'].includes(lang) ? '?lang='+lang : ''
+  const query = new URLSearchParams()
+  if (['en','id'].includes(lang)) query.set('lang',lang)
+  if (url.searchParams.get('card') === '3') query.set('card','3')
+  const suffix = query.size ? '?' + query.toString().replaceAll('&','&amp;') : ''
   const original = '<meta property="og:url" content="https://adwpwedding.netlify.app/">'
   const html = (await response.text()).replace(original, () =>
     '<meta property="og:url" content="https://adwpwedding.netlify.app'+path+suffix+'">')
