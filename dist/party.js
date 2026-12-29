@@ -134,25 +134,28 @@ audio.ontimeupdate=()=>{
 $('scrub').oninput=()=>audio.currentTime=Math.max(0,$('scrub').value-15)
 const imagePath=n=>'album/VBH-'+n+'.webp'
 const booth=['9631','2540309','9741','9736','9667','2540364']
-let frame=0,changing=false
+// Keep both photo layers mounted. Only the upper layer changes opacity.
+let frame=0,changing=false,topVisible=false
 async function advance(){
  if(changing||document.hidden||$('cover').hidden)return
  changing=true
- const host=$('photo'),previous=host.firstElementChild,next=new Image()
+ const [base,top]=$('photo').children
+ const next=topVisible?base:top
  frame=(frame+1)%booth.length
- next.alt=previous.alt
- next.src=imagePath(booth[frame])
  try{
+  next.src=imagePath(booth[frame])
   await next.decode()
   if(!next.naturalWidth||document.hidden||$('cover').hidden)return
-  // Keep the fully opaque image underneath until the incoming frame is painted.
-  host.append(next)
-  if(!reduce && next.animate){
-   await next.animate([{opacity:0},{opacity:1}],{duration:550,easing:'ease-in-out'}).finished
-  }
-  previous.remove()
+  const opacity=topVisible?0:1
+  if(!reduce&&top.animate){
+   await top.animate([{opacity:1-opacity},{opacity}],{duration:550,easing:'ease-in-out',fill:'forwards'}).finished.then(animation=>{
+    top.style.opacity=String(opacity)
+    animation.cancel()
+   })
+  }else top.style.opacity=String(opacity)
+  topVisible=!topVisible
  }catch{
-  next.remove()
+  // A failed download leaves the visible layer untouched.
  }finally{changing=false}
 }
 $('photo').onclick=advance
