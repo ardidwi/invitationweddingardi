@@ -118,5 +118,35 @@ export const products = [
     "name": "Kulkas LG 2 pintu (Pengiriman Tangsel)",
     "url": "https://id.shp.ee/hYw84QLN",
     "image": "/products/20.webp"
+  },
+  {
+    "id": "40426017350",
+    "name": "Toshiba · Microwave 20 L MWP-MM20C(WH)-F",
+    "url": "https://s.shopee.co.id/60UJWDN58m",
+    "image": "/products/21.webp"
+  },
+  {
+    "id": "51152432254",
+    "name": "Phone 17 · 256 GB / 512 GB",
+    "url": "https://s.shopee.co.id/9KklUJTLhB",
+    "image": "/products/22.webp"
+  },
+  {
+    "id": "27990561108",
+    "name": "IKEA · Bantal KLUBBSPORRE 41 × 70 cm",
+    "url": "https://id.shp.ee/7BiVVuGY",
+    "image": "/products/23.webp"
+  },
+  {
+    "id": "3831954325",
+    "name": "Pira · Meja makan lipat Allison DT120",
+    "url": "https://id.shp.ee/bH9Jvu3c",
+    "image": "/products/24.webp"
+  },
+  {
+    "id": "1943713818",
+    "name": "Pira · Divan kasur Morgan BD 160 dengan laci",
+    "url": "https://id.shp.ee/icGKjv5o",
+    "image": "/products/25.webp"
   }
 ]

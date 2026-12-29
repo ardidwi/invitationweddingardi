@@ -5,8 +5,9 @@ body{background:#2a1a1b;font-size:16px}
 small{font-size:10px;letter-spacing:.26em}
 #cover{isolation:isolate;justify-content:space-between;background:#201917;padding:calc(12svh + env(safe-area-inset-top)) 16px calc(5svh + env(safe-area-inset-bottom));gap:14px}
 #cover:before{display:none}
-#photo{inset:0;z-index:-1;padding:0;transform:none;background:#211b18;box-shadow:none}
-#photo img{height:100%;filter:grayscale(1) sepia(.1);object-position:center 45%}
+#cover>.mast,#cover>.for,#openInvite{position:relative;z-index:1}
+#photo{inset:0;z-index:0;padding:0;transform:none;background:#211b18;box-shadow:none}
+#photo img{position:absolute;inset:0;height:100%;filter:grayscale(1) sepia(.1);object-position:center 45%}
 #photo:after{content:'';position:absolute;inset:0;background:linear-gradient(#12080680,#1e14148a 28%,transparent 40% 55%,#100a0ac9 83%,#130909e6)}
 .mast{pointer-events:none;text-shadow:0 1px 6px #11050088}
 .mast h1{font:italic min(16vw,9svh,79px)/1.12 C,serif;letter-spacing:-.065em;color:#fbe5d5;-webkit-text-stroke:.014em;text-shadow:1px 2px var(--red),2px 3px #53101e,0 3px 16px #220b0b55;margin:4px 0 7px;transform:rotate(-4deg)}

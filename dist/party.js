@@ -134,18 +134,29 @@ audio.ontimeupdate=()=>{
 $('scrub').oninput=()=>audio.currentTime=Math.max(0,$('scrub').value-15)
 const imagePath=n=>'album/VBH-'+n+'.webp'
 const booth=['9631','2540309','9741','9736','9667','2540364']
-let frame=0
-function advance(){
- if(document.hidden||$('cover').hidden)return
- const img=$('photo').firstElementChild
- frame=(frame+1)%booth.length;img.src=imagePath(booth[frame])
- if(!reduce)img.animate([{opacity:.6},{opacity:1}],600)
+let frame=0,changing=false
+async function advance(){
+ if(changing||document.hidden||$('cover').hidden)return
+ changing=true
+ const host=$('photo'),previous=host.firstElementChild,next=new Image()
+ frame=(frame+1)%booth.length
+ next.alt=previous.alt
+ next.src=imagePath(booth[frame])
+ try{
+  await next.decode()
+  if(!next.naturalWidth||document.hidden||$('cover').hidden)return
+  // Keep the fully opaque image underneath until the incoming frame is painted.
+  host.append(next)
+  if(!reduce && next.animate){
+   await next.animate([{opacity:0},{opacity:1}],{duration:550,easing:'ease-in-out'}).finished
+  }
+  previous.remove()
+ }catch{
+  next.remove()
+ }finally{changing=false}
 }
 $('photo').onclick=advance
-if(!reduce){
- booth.slice(1).forEach(id=>{const preload=new Image();preload.src=imagePath(id)})
- setInterval(advance,4000)
-}
+if(!reduce)setInterval(advance,4000)
 
 function jump(id){modal.close();if(id==='travel')return showGuide();$(id).scrollIntoView({behavior:reduce?'instant':'smooth'})}
 document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>jump(b.dataset.jump))
