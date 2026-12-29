@@ -20,7 +20,10 @@ for(const en of [false,true]){
 for(const start of ['<section id="album">','<dialog id="light">','<footer>']){
  const part=h.split(start)[1].split('</'+start.slice(1).split(/[ >]/)[0]+'>')[0]
  assert(part.includes('href="https://www.instagram.com/visualbyhati/" target="_blank" rel="noopener noreferrer"'))
- assert(part.includes('Foto oleh|Photography by'))
+ if(start.includes('album')){
+  assert(part.includes('<h2 id="gallery">Our Gallery</h2>'))
+  assert(part.includes('<strong>See our photo gallery</strong>'))
+ }else assert(part.includes('Foto oleh|Photography by'))
 }
 for(const id of ['spotLink','spotify']) assert(h.includes('id="'+id+'" href="https://open.spotify.com/playlist/69x8TXRhO6dpW94K0V97NE"'))
 assert(h.includes('Wedding Playlist #ADWP'))
@@ -80,3 +83,5 @@ assert(h.includes('<img src="album/VBH-9631.webp"'))
 assert(h.includes('rel="preload" href="album/VBH-9631.webp"'))
 assert(s.includes("const booth=['9631','2540309'"))
 for(const id of photos)assert(fs.existsSync('dist/frames/VBH-'+id+'.webp'))
+
+assert(!h.includes('Lot 83'))

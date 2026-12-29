@@ -185,7 +185,7 @@ function panel(title,msg){
 document.querySelectorAll('.x').forEach(b=>b.onclick=()=>b.parentNode.close())
 $('menuBtn').onclick=()=>{
  panel('Wulan & Ardi')
- for(const [id,s] of Object.entries({couple:'Mempelai|The couple',event:'Akad & resepsi|Ceremony & reception',travel:'📍 Travel Guide & Drop-off',playlist:'Musik & Spotify|Music & Spotify',album:'Galeri|Gallery',gift:'Tanda kasih|Gifts',wishes:'Roda doa|Spin a wish',wall:'Buku tamu|Guestbook',rsvp:'RSVP'}))action(t(s),()=>jump(id))
+ for(const [id,s] of Object.entries({couple:'Mempelai|The couple',event:'Akad & resepsi|Ceremony & reception',travel:'📍 Travel Guide & Drop-off',playlist:'Musik & Spotify|Music & Spotify',gallery:'Galeri|Gallery',gift:'Tanda kasih|Gifts',wishes:'Roda doa|Spin a wish',wall:'Buku tamu|Guestbook',rsvp:'RSVP'}))action(t(s),()=>jump(id))
 }
 
 const lat='-6.2724125',lng='106.616140625',dest=encodeURIComponent(venue)
@@ -211,6 +211,7 @@ let current=0,expanded=false
 photos.forEach((p,i)=>{
  const b=document.createElement('button'),img=new Image()
  if(['2540347','0144','9782','2540281','2540293','2540309','2540314','9677','9890'].includes(p))b.className='wide'
+ if(['9667','9668'].includes(p))b.className='balcony'
  img.loading='lazy';img.src=imagePath(p).replace("album/","frames/");img.alt='Wulan & Ardi'
  b.hidden=i>=7;b.append(img);b.onclick=()=>{slide(i);light.showModal()};$('grid').append(b)
 })
@@ -218,7 +219,7 @@ function albumLabels(){[...$('grid').children].forEach((b,i)=>b.ariaLabel=t('Fot
 $('more').onclick=()=>{
  expanded=!expanded;$('grid').classList.toggle('expanded',expanded);$('grid').scrollLeft=0;[...$('grid').children].forEach((b,i)=>b.hidden=!expanded&&i>=7)
  $('more').textContent=expanded?t('Tampilkan lebih sedikit|Show fewer'):t($('more').dataset.t)
- if(!expanded)jump('album')
+ if(!expanded)jump('gallery')
 }
 function slide(i){
  current=(i+photos.length)%photos.length
