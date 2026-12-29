@@ -25,6 +25,7 @@ const $=id=>document.getElementById(id)
 let checked=''
 async function send(fields={}){
  const res=await fetch('/api/invitation',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'manage',key:$('key').value,...fields})})
+ if(res.status===503&&(await res.clone().json().catch(()=>({}))).error==='admin_unconfigured')throw Error('WISHLIST_ADMIN_KEY belum terbaca. Cek minimal 24 karakter dan deploy ulang setelah menyimpan env.')
  if(!res.ok)throw Error(res.status===403?'Cek kunci admin dan konfigurasi Netlify.':res.status===409?'Produk sudah ada atau data berubah. Muat ulang daftar.':'Cek link, nama, dan URL gambar Shopee.')
  return res.json()
 }

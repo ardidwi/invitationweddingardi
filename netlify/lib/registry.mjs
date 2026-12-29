@@ -25,7 +25,8 @@ export async function registry(store,body,owner){
  const admin=body.action==='manage'
  if(admin){
   const secret=process.env.WISHLIST_ADMIN_KEY
-  if(!secret||secret.length<24||typeof body.key!=='string'||!timingSafeEqual(digest(secret),digest(body.key)))return reply({},403)
+  if(!secret||secret.length<24)return reply({error:'admin_unconfigured'},503)
+  if(typeof body.key!=='string'||!timingSafeEqual(digest(secret),digest(body.key)))return reply({},403)
   if(body.preview){try{return reply(await preview(body.preview))}catch{return invalid()}}
  }else if(!owner)return reply({},403)
  const db=store()

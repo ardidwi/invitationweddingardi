@@ -15,6 +15,9 @@ const store=()=>({getWithMetadata:()=>structuredClone(db),setJSON:(k,data,opts)=
 const send=(digit,action,fields={})=>handle(new Request('https://example.org',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:'g_'+digit.repeat(32),action,...fields})}),store)
 assert.equal((await send('0','wishlist')).status,404)
 assert.equal((await send('1','manage')).status,403)
+delete process.env.WISHLIST_ADMIN_KEY
+assert.equal((await send('1','manage')).status,503)
+process.env.WISHLIST_ADMIN_KEY=key
 process.env.WISHLIST_ADDRESS='INITIAL'
 assert.equal((await (await send('1','wishlist')).json()).address,'INITIAL')
 await send('1','manage',{key,save:true,address:'TEST'})
