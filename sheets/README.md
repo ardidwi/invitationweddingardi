@@ -22,3 +22,13 @@ Tautan baru memakai /undangan# diikuti kode dari kolom E. Salin tautannya secara
 `="https://adwpwedding.netlify.app/undangan#"&E2`
 
 Jangan bagikan tautan pribadi ke grup umum. Siapa pun dengan tautan aktif dapat melihat nama dan rekening serta menjawab RSVP. Server memeriksa ulang kode di Sheet untuk setiap akses hadiah dan RSVP. RSVP tamu terverifikasi disimpan di Netlify Blobs. Preview umum hanya menyimpan jawaban lokal.
+
+## Satu rekening per link
+
+Khusus dua rekening BCA. Verifikasi nama pemilik dan nomor di aplikasi bank sebelum aktivasi. Jangan simpan nomor rekening atau rahasia di repositori.
+
+1. Siapkan BCA_WULAN dan BCA_ARDI di Netlify untuk Production, tersedia bagi Functions. Masing-masing berisi 10 digit tanpa spasi. Pertahankan semua variabel lama. Tunggu untuk deploy sampai kolom Rekening terisi.
+2. Cadangkan Code.gs dan tab Tamu. Di proyek Apps Script yang sama, perbarui Code.gs dan jalankan setupAccounts. Jika ada fungsi tambahan di proyek Anda, pertahankan fungsi tersebut. Kolom Rekening dibuat di akhir tanpa mengganti link atau kode lama. Jika memakai rumus atau skrip pengurutan, sertakan kolom baru dalam rentangnya.
+3. Isi setiap baris tamu aktif dengan WULAN atau ARDI. Sebelum menerbitkan versi Apps Script, pastikan deploy Netlify terbaru sudah memakai kedua variabel. Selama transisi ini, daftar rekening sementara kosong. Periksa juga baris baru saat menambahkan tamu.
+4. Perbarui deployment web app yang sama melalui Deploy → Manage deployments → Edit → New version → Deploy. Pertahankan URL dan secret lama. Uji dua link dengan membuka amplop dan cocokkan nama serta nomor. Perubahan pilihan cukup dimuat ulang. Tamu yang sudah membuka amplop perlu memuat ulang halaman.
+5. Jika pilihan kosong, tidak valid, nomor terkait tidak valid, atau kedua nomor sama, tamu hanya melihat wishlist. Sebelum migrasi, jika Apps Script lama dan kedua ENV baru belum terpasang, konfigurasi rekening sebelumnya tetap berlaku.

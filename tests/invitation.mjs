@@ -17,3 +17,19 @@ assert.deepEqual(await (await send('2','summary')).json(),{mine:0,wishes:[{by:'T
 assert.deepEqual(await (await send('1','submit',2)).json(),{mine:2,wishes:[{by:'Test',text:'Hello'}]})
 assert.deepEqual(Object.values(record.data).map(row=>row.count).sort(),[0,2])
 console.log('Private gifts, quota, RSVP replacement and private attendance passed')
+process.env.BCA_WULAN='0123456789'
+process.env.BCA_ARDI='9876543210'
+const gifts=async()=> (await (await handle(new Request('https://example.com?account=ARDI',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:'g_'+'1'.repeat(32),action:'gift',account:'ARDI'})}),store)).json()).accounts
+assert.deepEqual(await gifts(),[])
+let account='WULAN'
+global.fetch=async()=>Response.json({name:'Test',lang:'id',quota:2,account})
+assert.deepEqual(await gifts(),[{number:'0123456789',holder:'Diah Eka Wulandari'}])
+account='ARDI'
+assert.deepEqual(await gifts(),[{number:'9876543210',holder:'Ardi Dwi Passusanto'}])
+for (account of ['BOTH','','INVALID',null]) assert.deepEqual(await gifts(),[])
+account='ARDI'
+process.env.BCA_ARDI=process.env.BCA_WULAN
+assert.deepEqual(await gifts(),[])
+delete process.env.BCA_ARDI
+assert.deepEqual(await gifts(),[])
+console.log('Private account selection, spoofed input, missing data and duplicates passed')

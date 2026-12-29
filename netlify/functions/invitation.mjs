@@ -1,7 +1,7 @@
 import {registry} from '../lib/registry.mjs'
 import {getStore} from '@netlify/blobs'
 import {createHmac} from 'node:crypto'
-import guest from './guest.mjs'
+import {lookupGuest} from './guest.mjs'
 export const config={path:'/api/invitation'}
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}})
 export default async function invitation(request,context){
@@ -14,13 +14,21 @@ export async function handle(request,store){
   const {token,action,count,text}=body
   if(action==='manage')return await registry(store,body)
   if(typeof token!=='string'||!['gift','summary','submit','wishlist','purchase'].includes(action))return reply({},400)
-  const verified=await guest({method:'GET'},{params:{token}})
+  const verified=await lookupGuest({method:'GET'},{params:{token}},action==='gift')
   if(!verified.ok)return verified
-  const {name,quota}=await verified.json()
+  const {name,quota,account,legacy}=await verified.json()
   const db=store()
   if(action==='gift'){
-   const accounts=await db.get('gift',{type:'json'})
-   return accounts?reply({accounts}):reply({},503)
+   const wulan=process.env.BCA_WULAN?.trim()
+   const ardi=process.env.BCA_ARDI?.trim()
+   if(legacy && wulan===undefined && ardi===undefined){
+    const accounts=await db.get('gift',{type:'json'})
+    return accounts?reply({accounts}):reply({},503)
+   }
+   const number=account==='WULAN'?wulan:account==='ARDI'?ardi:null
+   if(!number || !/^[0-9]{10}$/.test(number) || wulan===ardi)return reply({accounts:[]})
+   const holder=account==='WULAN'?'Diah Eka Wulandari':'Ardi Dwi Passusanto'
+   return reply({accounts:[{holder,number}]})
   }
   const id=createHmac('sha256',process.env.GUEST_SCRIPT_SECRET).update(token).digest('hex')
   if(action==='wishlist'||action==='purchase')return await registry(store,body,id)

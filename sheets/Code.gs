@@ -1,7 +1,7 @@
 // Bind this script to a private Google Sheet. No guest data belongs in Git.
 const columns = ['Nama', 'Bahasa', 'Kuota', 'Aktif', 'Kode', 'Link']
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Undangan').addItem('Siapkan daftar dan link', 'setupGuests').addToUi()
+  SpreadsheetApp.getUi().createMenu('Undangan').addItem('Siapkan daftar dan link', 'setupGuests').addItem('Siapkan kolom rekening', 'setupAccounts').addToUi()
 }
 function setupGuests() {
   const lock = LockService.getScriptLock()
@@ -33,6 +33,21 @@ function setupGuests() {
     SpreadsheetApp.flush()
   } finally { lock.releaseLock() }
 }
+// Only assigns a dropdown. Does not edit names, tokens, links or existing choices.
+function setupAccounts() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Tamu')
+  if (!sheet || sheet.getRange('A1:F1').getValues()[0].join('|') !== columns.join('|')) throw Error('Periksa tab Tamu dan header A sampai F.')
+  const header = sheet.getDataRange().getValues()[0]
+  const ids = header.map((v,i)=>v==='Rekening'?i+1:0).filter(Boolean)
+  if (ids.length>1) throw Error('Ada beberapa kolom Rekening.')
+  const col = ids[0] || sheet.getLastColumn()+1
+  if (col>sheet.getMaxColumns()) sheet.insertColumnAfter(sheet.getMaxColumns())
+  if (sheet.getMaxRows()<2) sheet.insertRowAfter(1)
+  if (!ids.length) sheet.getRange(1,col).setValue('Rekening').setBackground('#641c28').setFontColor('white')
+  const rule = SpreadsheetApp.newDataValidation().requireValueInList(['WULAN','ARDI'],true).setAllowInvalid(false).build()
+  sheet.getRange(2,col,sheet.getMaxRows()-1,1).setDataValidation(rule)
+  sheet.setColumnWidth(col,130)
+}
 function doPost(e) {
   const respond = obj => ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON)
   try {
@@ -45,6 +60,8 @@ function doPost(e) {
     const matches = rows.slice(1).filter(row => row[4] === token)
     if (matches.length !== 1 || String(matches[0][3]).toUpperCase() !== 'TRUE') return respond({error:'not_found'})
     const [name,lang,quota] = matches[0]
-    return respond({name:String(name || '').trim(),lang:String(lang).trim().toLowerCase(),quota:Number(quota)})
+    return respond({name:String(name || '').trim(),lang:String(lang).trim().toLowerCase(),quota:Number(quota),
+      account:rows[0].filter(x=>x==='Rekening').length===1
+        ? String(matches[0][rows[0].indexOf('Rekening')]||'').trim().toUpperCase() : ''})
   } catch (_) {return respond({error:'unavailable'})}
 }

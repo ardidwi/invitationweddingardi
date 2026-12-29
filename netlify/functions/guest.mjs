@@ -6,7 +6,10 @@ function reply(status, body) {
   }})
 }
 
-export default async function guest(request, { params }) {
+export default function guest(request, context) {
+  return lookupGuest(request, context)
+}
+export async function lookupGuest(request, { params }, forGift=false) {
   if (request.method !== 'GET') return reply(405, { error: 'method' })
   const token = params.token
   const missing = () => reply(404, { error: 'not_found' })
@@ -26,6 +29,11 @@ export default async function guest(request, { params }) {
     const { name, lang, quota } = row
     if (typeof name !== 'string' || !name.trim() || name.length > 70 ||
         !['id','en'].includes(lang) || ![1,2].includes(quota)) return unavailable()
+    if (forGift) {
+      // Only a pre-migration web app omits the field entirely.
+      if (!Object.hasOwn(row,'account')) return reply(200,{legacy:true})
+      return reply(200,{account:['ARDI','WULAN'].includes(row.account)?row.account:null})
+    }
     return reply(200, { name: name.trim(), lang, quota })
   } catch { return unavailable() }
 }

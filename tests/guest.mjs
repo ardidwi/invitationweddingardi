@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import vm from 'node:vm'
 import {readFileSync} from 'node:fs'
-import guest from '../netlify/functions/guest.mjs'
+import guest,{lookupGuest} from '../netlify/functions/guest.mjs'
 const token='g_'+'1'.repeat(32),other='g_'+'2'.repeat(32)
 const rows=[['Nama','Bahasa','Kuota','Aktif','Kode','Link'],['Keluarga Contoh','ID',2,true,token,''],['Other','EN',1,false,other,'']]
 const secret='test'.repeat(10)
@@ -27,6 +27,10 @@ const r=await lookup()
 assert.equal(r.status,200)
 assert.equal(r.headers.get('cache-control'),'private, no-store')
 assert.deepEqual(await r.json(),{name:'Keluarga Contoh',lang:'id',quota:2})
+rows[0].push('Catatan','Rekening')
+rows[1].push('other',' ardi ')
+assert.deepEqual(await (await lookupGuest({method:'GET'},{params:{token}},true)).json(),{account:'ARDI'})
+assert.deepEqual(await (await lookup()).json(),{name:'Keluarga Contoh',lang:'id',quota:2})
 rows[1][0]='Updated'
 assert.equal((await (await lookup()).json()).name,'Updated')
 rows.push(rows[1])
