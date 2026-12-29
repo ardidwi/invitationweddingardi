@@ -37,3 +37,24 @@ section h2,footer h3{font-size:clamp(34px,10.3vw,50px)}
 #scissors{width:min(13%,44px);left:7%;background:#fcf2de;transform:translate(-50%,-50%);pointer-events:none}
 #scissors path{transform-origin:21px 18px}
 #scissors circle{fill:#fcf2de}
+
+.pair{gap:5%;align-items:flex-start}
+.pair figure div{position:relative;background:var(--red);border-radius:50%;outline:1px solid #641c2880;outline-offset:4px;margin:4px 5px 18px;overflow:hidden}
+.pair figure div:before{content:"";position:absolute;inset:0;background:url(portraits.webp) left center/200% 100%;filter:url(#portraitKey)}
+.pair figure+figure div:before{background-position:right center}
+.pair figcaption{font:clamp(13px,3.65vw,16px)/1.5 J,sans-serif;margin-top:6px;letter-spacing:0}
+.pair figcaption span{display:block}
+.story{margin:32px auto;max-width:370px;text-wrap:pretty}
+.story time{display:block;font:18px C,serif;letter-spacing:.12em;color:var(--red)}
+.story p{margin:6px 0 25px}
+.story time:not(:first-child):before{content:"";display:block;width:1px;height:24px;background:#641c2855;margin:0 auto 20px}
+.totals,#accounts{display:flex;justify-content:center;gap:10px;margin:28px auto 12px}
+.totals div{width:44%;display:grid}
+.totals div+div{border-left:1px solid #641c2840}
+.totals b{font:40px C,serif;color:var(--red)}
+#peopleCount{font-size:14px}
+#accounts{flex-wrap:wrap}
+#accounts article{display:grid;justify-items:center;gap:4px;background:var(--red);color:var(--cream);padding:18px 8px 10px;flex:1 1 135px;border-radius:10px}
+#accounts img{height:32px;margin-bottom:7px}
+#accounts strong{letter-spacing:.06em;font:19px J,sans-serif}
+#accounts .line{color:inherit;font-size:14px;padding:10px 4px}

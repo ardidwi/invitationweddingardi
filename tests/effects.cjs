@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('nod
 const script=fs.readFileSync('dist/party.js','utf8')
 const nodes={},$=id=>nodes[id]??={style:{},setPointerCapture(){},getBoundingClientRect:()=>({left:0,width:300}),nextElementSibling:{},classList:{add(){}},scrollIntoView(){}}
 let cuts=0
-const drag={$,reduce:true,audio:{paused:false},manuallyPaused:false,window:{inviteInk:{snip(){cuts++}}}}
+const drag={$,sheetLink:false,reduce:true,audio:{paused:false},manuallyPaused:false,window:{inviteInk:{snip(){cuts++}}}}
 vm.runInNewContext(script.slice(script.indexOf('let cutting='),script.indexOf('let page=0')),drag)
 const strip=$('strip')
 function slide(to){

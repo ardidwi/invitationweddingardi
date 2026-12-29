@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict'
+import {handle} from '../netlify/functions/invitation.mjs'
+process.env.GUEST_SCRIPT_SECRET='test'.repeat(10)
+process.env.GUEST_SCRIPT_URL='https://script.google.com/macros/s/test/exec'
+global.fetch=async(_,req)=>Response.json(JSON.parse(req.body).token.endsWith('0')?{error:'not_found'}:{name:'Test',lang:'id',quota:2})
+let record=null
+const store=()=>({get:()=>['example'],getWithMetadata:()=>structuredClone(record),setJSON:(_,data)=>{record={data,etag:'version'};return {modified:true}}})
+const send=(key,action,count,text='')=>handle(new Request('https://example.com',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:'g_'+key.repeat(32),action,count,text})}),store)
+assert.equal((await send('0','gift')).status,404)
+assert.equal((await send('0','submit',1)).status,404)
+assert.equal((await send('1','submit',3)).status,400)
+assert.deepEqual(await (await send('1','gift')).json(),{accounts:['example']})
+await send('1','submit',1,'Hello')
+await send('1','submit',2)
+await send('2','submit',0)
+assert.deepEqual(await (await send('2','summary')).json(),{mine:0,yes:1,no:1,people:2,wishes:[{by:'Test',text:'Hello'}]})
+console.log('Private gifts, quota, RSVP replacement and totals passed')

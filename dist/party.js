@@ -42,7 +42,8 @@ function translate(){
  $('photo').ariaLabel=t('Foto berikutnya|Next photo')
  syncMusic()
  $('routeStatus').textContent=''
- $('saved').textContent=data.rsvp?t('Jawaban tersimpan di perangkat ini.|Saved on this device.'):''
+ showCounts()
+ $('saved').textContent=sheetLink?'':data.rsvp?t('Jawaban tersimpan di perangkat ini.|Saved on this device.'):''
  $('countdown').textContent=''
  const days=Math.ceil((Date.parse('2027-01-24T00:00:00+07:00')-Date.now())/86400000)
  if(days>0)$('countdown').textContent=days+t(' hari lagi| days to go')
@@ -83,10 +84,10 @@ document.addEventListener('click',e=>{
 startMusic()
 function stamp(n){return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')}
 audio.ontimeupdate=()=>{
- $('scrub').value=audio.currentTime+18
- $('clock').textContent=stamp(audio.currentTime+18)+' / 4:04'
+ $('scrub').value=audio.currentTime+15
+ $('clock').textContent=stamp(audio.currentTime+15)+' / 4:04'
 }
-$('scrub').oninput=()=>audio.currentTime=Math.max(0,$('scrub').value-18)
+$('scrub').oninput=()=>audio.currentTime=Math.max(0,$('scrub').value-15)
 const imagePath=n=>'album/VBH-'+n+'.webp'
 const booth=['9631','9616','9741','2540364']
 let frame=0
@@ -97,6 +98,10 @@ function advance(){
  if(!reduce)img.animate([{opacity:.6},{opacity:1}],600)
 }
 $('photo').onclick=advance
+if(!reduce){
+ booth.slice(1).forEach(id=>{const preload=new Image();preload.src=imagePath(id)})
+ setInterval(advance,2000)
+}
 
 function jump(id){modal.close();if(id==='travel')$('guide').showModal();$(id).scrollIntoView({behavior:reduce?'instant':'smooth'})}
 document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>jump(b.dataset.jump))
@@ -125,7 +130,7 @@ function panel(title,msg){
 document.querySelectorAll('.x').forEach(b=>b.onclick=()=>b.parentNode.close())
 $('menuBtn').onclick=()=>{
  panel('Wulan & Ardi')
- for(const [id,s] of Object.entries({couple:'Mempelai|The couple',event:'Akad & resepsi|Ceremony & reception',travel:'Travel Guide & Drop-off',playlist:'Musik & Spotify|Music & Spotify',album:'Galeri|Gallery',gift:'Tanda kasih|Gifts',wishes:'Roda doa|Spin a wish',wall:'Buku tamu|Guestbook',rsvp:'RSVP'}))action(t(s),()=>jump(id))
+ for(const [id,s] of Object.entries({couple:'Mempelai|The couple',event:'Akad & resepsi|Ceremony & reception',travel:'📍 Travel Guide & Drop-off',playlist:'Musik & Spotify|Music & Spotify',album:'Galeri|Gallery',gift:'Tanda kasih|Gifts',wishes:'Roda doa|Spin a wish',wall:'Buku tamu|Guestbook',rsvp:'RSVP'}))action(t(s),()=>jump(id))
 }
 
 const lat='-6.2724125',lng='106.616140625',dest=encodeURIComponent(venue)
@@ -146,11 +151,11 @@ for(const id of ['grab','gojek'])$(id).onclick=e=>{
  }
 }
 if(/^https:\/\//.test(registryUrl)){$('registry').href=registryUrl;$('registry').hidden=false}
-const photos='2540439 2540369 9784 2540269 2540396 2540347 0144 0053 0122 0154 0179 2540401 0086 2540441 2540416 0006 2540302 2540364 9616 9677 9631 9698 9729 9741 9743 9890'.split(' ')
+const photos='2540439 2540369 2540269 2540396 2540347 0144 0053 0122 0154 0179 2540401 0086 2540441 2540416 2540302 2540364 9616 9677 9631 9698 9729 9741 9743 9890'.split(' ')
 let current=0,expanded=false
 photos.forEach((p,i)=>{
  const b=document.createElement('button'),img=new Image()
- if(['9784','2540347','0144','2540401','9677','9890'].includes(p))b.className='wide'
+ if(['2540347','0144','2540401','9677','9890'].includes(p))b.className='wide'
  img.loading='lazy';img.src=imagePath(p);img.alt='Wulan & Ardi'
  b.hidden=i>=7;b.append(img);b.onclick=()=>{slide(i);light.showModal()};$('grid').append(b)
 })
@@ -301,13 +306,58 @@ async function copyInfo(value,button){
  try{await navigator.clipboard.writeText(value);button.textContent=t('Tersalin!|Copied!')}
  catch{button.textContent=value}
 }
-for(const {bank,number,holder} of bankAccounts){
- if(!bank||!number||!holder)continue
- const btn=el('button','');btn.dataset.t='Salin nomor|Copy number';btn.className='line'
- btn.onclick=()=>copyInfo(number,btn)
- $('accounts').append(el('strong',bank),el('p',number+' · '+holder),btn)
+let totals=null,submitting=false,sequence=0
+$('previewNote').hidden=sheetLink
+async function api(action,fields={}){
+ const res=await fetch('/api/invitation',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:guestKey,action,...fields})})
+ if(!res.ok)throw Error('Unavailable')
+ return res.json()
 }
-$('pending').hidden=!!$('accounts').children.length||!$('registry').hidden
+async function loadGift(){
+ const box=$('accounts')
+ $('pending').hidden=$('retryGift').hidden=true
+ box.textContent=t('Memuat…|Loading…')
+ try{
+  const {accounts}=await api('gift')
+  box.replaceChildren()
+  for(const {number,holder} of accounts){
+   const card=el('article',''),logo=new Image(),btn=el('button','')
+   logo.src='/bca.svg';logo.alt='BCA'
+   btn.dataset.t='Salin nomor|Copy number';btn.textContent=t(btn.dataset.t);btn.className='line'
+   btn.onclick=()=>copyInfo(number,btn)
+   card.append(logo,el('strong',number),el('span',holder),btn)
+   box.append(card)
+  }
+ }catch{box.textContent=t('Detail hadiah belum bisa dimuat.|Gift details unavailable.');$('retryGift').hidden=false}
+}
+$('retryGift').onclick=loadGift
+function showCounts(){
+ const c=Number(data.rsvp?.count)
+ const r=sheetLink?totals:{yes:Number(c>0),no:Number(c===0),people:c||0}
+ $('yesCount').textContent=r?.yes??'–'
+ $('noCount').textContent=r?.no??'–'
+ $('peopleCount').textContent=r?t('Jumlah undangan yang menjawab · |Invitations responding · ')+(r.yes+r.no)+t(' · Total tamu hadir | · Guests attending ')+r.people:''
+}
+function applyTotals(r){
+ sequence++
+ totals=r
+ data.wishes=r.wishes
+ showCounts();renderBook()
+}
+let edited=false
+$('wish').addEventListener('change',()=>edited=true)
+async function refreshTotals(first){
+ const version=sequence
+ try{
+  const r=await api('summary')
+  if(submitting||version!==sequence)return
+  applyTotals(r)
+  if(first&&!edited&&r.mine!==null){
+   choices.value=r.mine?'yes':'no'
+   $('attendance').value=String(Math.min(r.mine||1,$('attendance').options.length));choose()
+  }
+ }catch{if(!totals)$('peopleCount').textContent=t('Rekap belum tersedia.|Totals unavailable.')}
+}
 // Adapted from setProgressSobek in Iqbal's views/index.ejs
 let cutting=null,opened=false,startX=0,moved=false,lastCut=0
 const strip=$('strip'), blades=$('scissors')
@@ -327,6 +377,7 @@ function reveal(){
  opened=true;progress(1);$('envelope').classList.add('cut')
  $('unseal').hidden=$('envelope').nextElementSibling.hidden=true
  $('inside').hidden=false
+ if(sheetLink)loadGift()
  if(!reduce)$('inside').animate([{opacity:0,transform:'translateY(-30px)'},{opacity:1,transform:'none'}],500)
  $('inside').scrollIntoView({block:'center',behavior:reduce?'instant':'smooth'})
 }
@@ -389,15 +440,31 @@ if(data.rsvp&&(!guest||guest===data.rsvp.name)){
 choose()
 $('wish').onchange=choose
 $('text').oninput=()=>$('length').textContent=$('text').value.length+' / 500'
-$('wish').onsubmit=e=>{
+$('wish').onsubmit=async e=>{
  e.preventDefault()
  const by=$('who').value.trim(),text=$('text').value.trim(),count=choices.value==='yes'?$('attendance').value:'0'
  if(!by){$('who').value='';$('who').reportValidity();return}
+ if(sheetLink){
+  if(submitting||guestState!=='ready')return
+  submitting=true
+  const submit=$('wish').querySelector('button')
+  submit.disabled=true
+  $('saved').textContent=t('Mengirim…|Sending…')
+  try{
+   applyTotals(await api('submit',{count:Number(count),text}))
+   $('saved').textContent=t('RSVP tersimpan.|RSVP saved.')
+  }catch{
+   $('saved').textContent=t('Gagal menyimpan. Coba lagi.|Could not save. Please retry.')
+   return
+  }finally{submitting=false;submit.disabled=false}
+ }else{
  data.rsvp={name:by,count}
+ showCounts()
  if(text){data.wishes.unshift({by,text,count});renderBook()}
- $('text').value='';$('text').oninput()
  const stored=save()
  $('saved').textContent=stored?t('Tersimpan di browser ini.|Saved in this browser.'):t('Hanya di sesi ini.|Only in this session.')
+ }
+ $('text').value='';$('text').oninput()
  panel(t('Terima kasih, |Thank you, ')+by+'!',text||status({count}))
  $('inner').append(el('small',$('saved').textContent))
  action(t('Lihat buku tamu|View guestbook'),()=>jump('wall'),true)
@@ -428,7 +495,11 @@ async function lookupGuest(){
   $('attendance').value=row.quota===2&&data.rsvp?.count==='2'?'2':'1'
   choose()
   guestState='ready'
+  refreshTotals(true)
  }catch{guestState='error'}
  finally{translate()}
 }
-if(sheetLink)lookupGuest()
+if(sheetLink){
+ lookupGuest()
+ setInterval(()=>{if(guestState==='ready'&&!document.hidden&&!main.hidden)refreshTotals(false)},60000)
+}
