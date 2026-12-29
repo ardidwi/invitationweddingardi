@@ -62,21 +62,23 @@ function syncMusic(){
  $('music').ariaLabel=$('toggleSong').ariaLabel=t(active?'Jeda musik|Pause music':'Putar musik|Play music')
  $('toggleSong').textContent=active?'Ⅱ':'▶'
 }
-function startMusic(){
- if(!manuallyPaused && audio.paused)audio.play().catch(syncMusic)
+function startMusic(gesture=false){
+ if(manuallyPaused)return
+ if(gesture)globalThis.inviteInk?.unlock()
+ if(audio.paused || (gesture && audio.readyState<3))audio.play().catch(syncMusic)
 }
 function pauseMusic(){manuallyPaused=true;audio.pause()}
 audio.onplay=audio.onpause=syncMusic
 $('music').onclick=$('toggleSong').onclick=()=>{
  if(!audio.paused)return pauseMusic()
  manuallyPaused=false
- startMusic()
+ startMusic(true)
 }
 $('spotLink').href=$('spotify').href
 $('spotLink').onclick=$('spotify').onclick=pauseMusic
 // Retry inside a real gesture if the browser blocked playback on arrival.
 document.addEventListener('click',e=>{
- if(e.isTrusted && !e.target.closest('#music,#toggleSong,#spotify,#spotLink,#openInvite,#closeInvite'))startMusic()
+ if(e.isTrusted && !e.target.closest('#music,#toggleSong,#spotify,#spotLink,#openInvite,#closeInvite'))startMusic(true)
 },true)
 startMusic()
 function stamp(n){return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')}
@@ -101,7 +103,7 @@ document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>jump(b.dataset
 $('openInvite').onclick=()=>{
  if(guestState==='error')return lookupGuest()
  if(guestState!=='ready')return
- startMusic();$('cover').hidden=true;main.hidden=false;scrollTo(0,0)
+ startMusic(true);$('cover').hidden=true;main.hidden=false;scrollTo(0,0)
  if(!reduce){
  globalThis.inviteInk?.open(!manuallyPaused)
  document.querySelector('.oval').animate([{transform:'translateY(65px) ',opacity:0},{transform:'',opacity:1}],{duration:850,easing:'ease-out'})
@@ -178,9 +180,30 @@ const daftarDoa=[
 'Semoga kalian selalu jadi orang pertama yang saling dicari saat ada kabar baik.|May you always be each other’s first call when there’s good news.',
 'Semoga sampai rambut memutih, kalian masih rebutan gigitan terakhir lalu membaginya berdua.|May you still fight over the last bite and split it in two when you’re grey.'
 ]
-const marks=['♡','⌂','✧','☼','♫','✈','✉','∞']
+// The same pen paths are used on the wheel, in the collection and on each card.
+const marks=[
+ ['Cinta|Love','M20 34C15 29 3 20 4 12C5 4 15 4 20 13C24 3 35 4 36 13C37 22 24 30 20 34Z M9 14Q9 10 12 10'],
+ ['Rumah|Home','M3 19Q11 11 20 4L37 19M8 16L9 34Q20 35 32 33L32 15M20 29C7 19 19 17 20 22C23 16 33 20 20 29Z'],
+ ['Berkah|Blessings','M26 5C9 0 0 19 10 30C19 40 33 34 36 24C22 30 13 13 26 5Z M31 7Q30 14 25 14Q31 15 31 21Q32 15 37 14Q32 14 31 7Z'],
+ ['Waktu bersama|Time together','M4 26Q18 25 36 26M11 25C11 12 29 12 29 25M20 5V11M7 10L11 15M33 10L29 15M3 19L6 20M37 19L34 20M9 30H30M16 34H23'],
+ ['Lagu kita|Our song','M14 29L14 10L33 5L33 24M14 15L33 10M14 29C13 23 2 27 4 32C6 36 14 34 14 29Z M33 24C32 19 21 22 23 27C25 31 33 29 33 24Z'],
+ ['Perjalanan|Journey','M3 18Q19 12 37 5L27 35L17 25L11 31L12 22Z M12 22L37 5L17 25M4 27L2 29M7 31L4 35'],
+ ['Kabar baik|Good news','M4 10Q17 9 36 10L36 31Q22 32 4 31Z M5 11L17 21M35 11L23 21M5 30L15 21M35 30L25 21M20 26C8 17 19 15 20 20C22 15 31 17 20 26Z'],
+ ['Selamanya|Forever','M20 20C12 7 3 10 3 20C3 30 13 33 20 20C28 7 37 10 37 20C37 30 28 33 20 20Z M9 8L7 5M14 7L15 4']
+]
+function doodle(i){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ svg.setAttribute('viewBox','0 0 40 40')
+ svg.setAttribute('class','doodle')
+ svg.setAttribute('aria-hidden','true')
+ const path=document.createElementNS(svg.namespaceURI,'path')
+ path.setAttribute('d',marks[i][1])
+ svg.append(path)
+ return svg
+}
+$('envelope').querySelector('em').append(doodle(0))
 let wheelRotation=0,wheelSpinning=false
-marks.forEach((m,i)=>{const n=el('span',m);n.style.transform='rotate('+(i*45+22.5)+'deg)';$('wheelDisc').append(n)})
+marks.forEach((m,i)=>{const n=el('span','');n.append(doodle(i));n.style.transform='rotate('+(i*45+22.5)+'deg)';$('wheelDisc').append(n)})
 function updateWheel(r){wheelRotation=r;$('wheelDisc').style.transform='rotate('+r+'deg)'}
 function spinWheel(power=1,direction=1){
  if(wheelSpinning)return
@@ -257,13 +280,14 @@ $('wheelHub').onclick=()=>spinWheel()
 initWheelDrag()
 function collection(){
  $('collected').replaceChildren()
- marks.forEach((m,i)=>{const b=el('button',m);b.disabled=!data.seen.includes(i);b.onclick=()=>showDoaResult(i);$('collected').append(b)})
+ marks.forEach((m,i)=>{const b=el('button','');b.append(doodle(i));b.setAttribute('aria-label',t(m[0]));b.disabled=!data.seen.includes(i);b.onclick=()=>showDoaResult(i);$('collected').append(b)})
  $('progress').textContent=data.seen.length+t(' dari 8 doa terkumpul| of 8 wishes collected')
 }
 function showDoaResult(i){
  if(!data.seen.includes(i)){data.seen.push(i);save();collection()}
  const text=t(daftarDoa[i])
- panel(marks[i]+' '+t('Untuk Wulan & Ardi|For Wulan & Ardi'),text)
+ panel(t('Untuk Wulan & Ardi|For Wulan & Ardi'),text)
+ $('inner').prepend(doodle(i))
  action(t('Pakai ucapan ini|Use this wish'),()=>{
   if($('text').value.trim()&&!confirm(t('Ganti ucapan yang sudah ditulis?|Replace your current wish?')))return
   $('text').value=text;$('text').oninput();jump('wish')
@@ -285,27 +309,48 @@ for(const {bank,number,holder} of bankAccounts){
 }
 $('pending').hidden=!!$('accounts').children.length||!$('registry').hidden
 // Adapted from setProgressSobek in Iqbal's views/index.ejs
-let cutting=false,opened=false
+let cutting=null,opened=false,startX=0,moved=false,lastCut=0
+const strip=$('strip'), blades=$('scissors')
 function progress(p){
  $('tear').style.width=p*100+'%'
- $('scissors').style.left=Math.min(94,Math.max(6,p*100))+'%'
+ blades.style.left=Math.min(93,Math.max(7,p*100))+'%'
+}
+function snip(){
+ if(!audio.paused&&!manuallyPaused)window.inviteInk?.snip()
+ if(!reduce)blades.querySelectorAll('path').forEach((blade,i)=>{
+  blade.animate([{transform:'rotate(0deg)'},{transform:'rotate('+(i?-19:19)+'deg)',offset:.6},{transform:'rotate(0deg)'}],135)
+ })
 }
 function reveal(){
  if(opened)return
+ if(!lastCut)snip()
  opened=true;progress(1);$('envelope').classList.add('cut')
  $('unseal').hidden=$('envelope').nextElementSibling.hidden=true
  $('inside').hidden=false
  if(!reduce)$('inside').animate([{opacity:0,transform:'translateY(-30px)'},{opacity:1,transform:'none'}],500)
  $('inside').scrollIntoView({block:'center',behavior:reduce?'instant':'smooth'})
 }
-$('strip').onpointerdown=e=>{cutting=true;$('strip').setPointerCapture(e.pointerId)}
-$('strip').onpointermove=e=>{
- if(!cutting||opened)return
- const r=$('strip').getBoundingClientRect(),p=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))
- progress(p);if(p>.9)reveal()
+strip.onpointerdown=e=>{
+ if(opened||cutting!==null||e.button!==0)return
+ cutting=e.pointerId;startX=e.clientX;moved=false;lastCut=0
+ strip.setPointerCapture(cutting)
 }
-$('strip').onpointercancel=$('strip').onpointerup=()=>{cutting=false;if(!opened)progress(0)}
-$('strip').onclick=$('unseal').onclick=reveal
+strip.onpointermove=e=>{
+ if(cutting!==e.pointerId||opened)return
+ if(!moved&&Math.abs(e.clientX-startX)<5)return
+ moved=true
+ const r=strip.getBoundingClientRect(),p=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))
+ progress(p)
+ if(e.clientX>startX && p>=lastCut+.12){lastCut=p;snip()}
+ if(p>.9 && e.clientX>startX)reveal()
+}
+strip.onpointercancel=strip.onpointerup=strip.onlostpointercapture=e=>{
+ if(e.pointerId!==cutting)return
+ cutting=null;lastCut=0
+ if(!opened)progress(0)
+}
+strip.onclick=e=>{if(!moved||e.detail===0)reveal()}
+$('unseal').onclick=reveal
 let page=0
 function status(x){return x.count==='0'?t('Berhalangan|Can’t make it'):x.count?t('Hadir|Attending')+' · '+x.count:''}
 function renderBook(){

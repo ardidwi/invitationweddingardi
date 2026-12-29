@@ -21,7 +21,69 @@
     ['#rsvp h2','M8 81 Q77 74 186 80 C234 84 225 50 214 67 C210 50 191 61 216 81 Q226 89 243 81',750,'swash']
   ]
   let ctx, source
+  // iOS can ignore HTMLMediaElement.volume. Keep the song on its own gain.
+  let musicGain,connected=false,restoreAt=0
+  function unlock(){
+    try{
+      ctx ||= new (window.AudioContext||window.webkitAudioContext)()
+      if(ctx.state!=='running')ctx.resume().catch(()=>{})
+    }catch{return}
+  }
+  function mix(level,seconds){
+    if(!ctx||ctx.state!=='running')return
+    if(!connected){
+      connected=true
+      try{
+        const bus=ctx.createGain()
+        bus.gain.value=.58
+        bus.connect(ctx.destination)
+        ctx.createMediaElementSource(audio).connect(bus)
+        musicGain=bus.gain
+        audio.volume=1
+      }catch{return}
+    }
+    if(!musicGain)return
+    const now=ctx.currentTime
+    restoreAt=Math.max(restoreAt,now+seconds)
+    musicGain.cancelScheduledValues(now)
+    musicGain.setTargetAtTime(level,now,.024)
+    musicGain.setTargetAtTime(.58,restoreAt,.12)
+  }
+  let lastSnip=-Infinity,cutSource
+  function snip(){
+    if(document.hidden||audio.paused)return
+    try{
+      unlock()
+      const now=ctx.currentTime
+      if(now-lastSnip<.115)return
+      lastSnip=now
+      // Sliding blades, then a short metal click when their tips meet.
+      const rate=ctx.sampleRate, buf=ctx.createBuffer(1,Math.ceil(rate*.11),rate)
+      const samples=buf.getChannelData(0)
+      let prev=0
+      for(let i=0;i<samples.length;i++){
+        const t=i/rate,noise=Math.random()*2-1,d=t-.069
+        const slide=Math.sin(Math.PI*Math.min(1,t/.074))*(.1+t*2)
+        const click=d<0?0:Math.exp(-d*135)*(.24*noise+.075*Math.sin(2*Math.PI*3050*d)+.11*Math.sin(2*Math.PI*1580*d))
+        samples[i]=(noise-prev)*slide+click
+        prev=noise
+      }
+      cutSource=ctx.createBufferSource()
+      cutSource.buffer=buf
+      const filter=ctx.createBiquadFilter()
+      filter.type='lowpass';filter.frequency.value=6300
+      cutSource.connect(filter).connect(ctx.destination)
+      cutSource.start()
+      mix(.34,.14)
+    }catch{/* Gift opening remains available with audio disabled. */}
+  }
   function stop(){
+    restoreAt=0
+    if(musicGain){
+      musicGain.cancelScheduledValues(ctx.currentTime)
+      musicGain.setTargetAtTime(.58,ctx.currentTime,.05)
+    }
+    if(cutSource){cutSource.stop();cutSource.disconnect();cutSource=null}
     if(source){source.stop();source.disconnect();source=null}
   }
   function scratch(strokes){
@@ -48,6 +110,10 @@
     filter.type='bandpass';filter.frequency.value=2800;filter.Q.value=.72
     source.connect(filter).connect(ctx.destination)
     source.start()
+    const activeSource=source
+    setTimeout(()=>{
+      if(source===activeSource && !audio.paused)mix(.32,buf.duration-strokes[0].start/1000+.06)
+    },Math.max(0,strokes[0].start-60))
   }
   function draw(host,lines,style,delay=0){
     const svg=document.createElementNS(ns,'svg')
@@ -96,13 +162,8 @@
   runs.forEach((_,node)=>watch.observe(node))
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
   audio.addEventListener('pause',stop)
-  window.inviteInk={stop,open(sound){
-    if(sound && !motion.matches){
-      try{
-        ctx ||= new (window.AudioContext||window.webkitAudioContext)()
-        ctx.resume().catch(stop)
-      }catch{ctx=null}
-    }
+  window.inviteInk={stop,snip,unlock,open(sound){
+    if(sound)unlock()
     begin(sound)
   }}
 })()
