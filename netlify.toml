@@ -5,3 +5,13 @@
   from = "/to/*"
   to = "/index.html"
   status = 200
+
+[[redirects]]
+  from = "/undangan"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/adwp-card-v3.jpg"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, immutable"

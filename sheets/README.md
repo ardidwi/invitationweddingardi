@@ -17,4 +17,8 @@ Satu baris untuk satu undangan. Dua orang dengan nama yang sama bisa punya kode 
 
 Browser meminta GET /api/guest/:token. Netlify memanggil Apps Script melalui POST. Respons publik hanya berisi name, lang, quota. Kode tidak aktif atau ganda mengembalikan 404. Koneksi gagal atau konfigurasi belum lengkap menghasilkan 503.
 
-Tautan /to/g_… adalah tautan personal. Siapa pun yang mendapatkan link bisa melihat nama. Jangan sebar link di tempat umum. Halaman utama dan tautan nama lama tetap untuk preview, tidak memvalidasi identitas. RSVP dan ucapan masih lokal. Sebelum membuka penerimaan RSVP, validasi ulang kode, status dan kuota di server saat menyimpan. Jangan gunakan nama sebagai kunci.
+Tautan baru memakai /undangan# diikuti kode dari kolom E. Salin tautannya secara utuh termasuk bagian setelah tanda pagar. Tautan lama /to/g_… tetap berfungsi. Untuk membuat tautan baru tanpa mengganti Apps Script, masukkan rumus berikut di kolom kosong baris 2 untuk tamu aktif dan salin ke bawah.
+
+`="https://adwpwedding.netlify.app/undangan#"&E2`
+
+Jangan bagikan tautan pribadi ke grup umum. Siapa pun dengan tautan aktif dapat melihat nama dan rekening serta menjawab RSVP. Server memeriksa ulang kode di Sheet untuk setiap akses hadiah dan RSVP. RSVP tamu terverifikasi disimpan di Netlify Blobs. Preview umum hanya menyimpan jawaban lokal.

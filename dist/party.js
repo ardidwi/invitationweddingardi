@@ -17,8 +17,11 @@ for(const [id,label,path] of links){
  document.querySelector('nav').append(b)
 }
 const audio=$('audio'),main=document.querySelector('main'),modal=$('modal'),light=$('light')
-const sheetLink=location.pathname.startsWith('/to/g_')
-const guestKey=sheetLink?location.pathname.slice(4).replace(/\/$/,''):''
+// The fragment stays in the browser when a messaging app fetches the card.
+const sharedPath=location.pathname.replace(/\/$/,'')==='/undangan'
+const sheetLink=location.pathname.startsWith('/to/g_') || (sharedPath && !!location.hash)
+const guestKey=sharedPath?location.hash.slice(1):sheetLink?location.pathname.slice(4).replace(/\/$/,''):''
+if(sharedPath)window.addEventListener('hashchange',()=>location.reload())
 let guestState=sheetLink?'loading':'ready'
 let guest=sheetLink?'':(params.get('to')||location.pathname.split('/to/')[1]||'').replace(/-/g,' ').slice(0,75)
 const friend=params.get('group')==='friends'

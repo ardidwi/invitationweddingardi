@@ -27,7 +27,7 @@ function setupGuests() {
       const key = code || 'g_' + Utilities.getUuid().replace(/-/g,'')
       if (used.has(key) || !/^g_[a-f0-9]{32}$/.test(key)) throw Error('Kode ganda atau salah di baris '+(i+2))
       used.add(key)
-      return [key, 'https://adwpwedding.netlify.app/to/'+key+'?card=3']
+      return [key, 'https://adwpwedding.netlify.app/undangan#'+key]
     })
     if (result.length) sheet.getRange(2,5,result.length,2).setValues(result)
     SpreadsheetApp.flush()
