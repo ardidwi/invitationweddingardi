@@ -1,3 +1,4 @@
+import {registry} from '../lib/registry.mjs'
 import {getStore} from '@netlify/blobs'
 import {createHmac} from 'node:crypto'
 import guest from './guest.mjs'
@@ -9,8 +10,10 @@ export default async function invitation(request,context){
 export async function handle(request,store){
  if(request.method!=='POST'||!request.headers.get('content-type')?.startsWith('application/json'))return reply({},405)
  try{
-  const {token,action,count,text}=await request.json()
-  if(typeof token!=='string'||!['gift','summary','submit'].includes(action))return reply({},400)
+  const body=await request.json()
+  const {token,action,count,text}=body
+  if(action==='manage')return await registry(store,body)
+  if(typeof token!=='string'||!['gift','summary','submit','wishlist','purchase'].includes(action))return reply({},400)
   const verified=await guest({method:'GET'},{params:{token}})
   if(!verified.ok)return verified
   const {name,quota}=await verified.json()
@@ -20,6 +23,7 @@ export async function handle(request,store){
    return accounts?reply({accounts}):reply({},503)
   }
   const id=createHmac('sha256',process.env.GUEST_SCRIPT_SECRET).update(token).digest('hex')
+  if(action==='wishlist'||action==='purchase')return await registry(store,body,id)
   for(let attempt=0;attempt<5;attempt++){
    const old=await db.getWithMetadata('responses',{type:'json'})
    const rows=old?.data||{}
@@ -31,7 +35,7 @@ export async function handle(request,store){
    }
    const list=Object.values(rows)
    return reply({mine:rows[id]?.count??null,
-    wishes:list.filter(r=>r.text).sort((a,b)=>b.time-a.time).map(({by,text})=>({by,text}))})
+    wishes:list.filter(r=>r.text&&!(r.by?.trim().toUpperCase()==='TEST ICT'&&r.text.trim()==='May every trip give you stories that still make you laugh years later.')).sort((a,b)=>b.time-a.time).map(({by,text})=>({by,text}))})
   }
   return reply({},409)
  }catch{return reply({},503)}

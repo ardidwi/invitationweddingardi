@@ -1,0 +1,77 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Kelola wishlist · Wulan &amp; Ardi</title>
+<link rel="stylesheet" href="/party.css?v=26">
+<style>
+body{max-width:550px;background:var(--cream);padding:28px 18px;color:var(--ink)}
+h1{font:42px C;margin:12px 0}label{display:block;margin:16px 0 6px}
+input,textarea,select{background:white;color:inherit;border:1px solid #641c2855;border-radius:5px;width:100%;padding:12px;font:16px J;display:block}
+button{padding:13px 18px;background:var(--red);color:white;border-radius:6px;margin:12px 0}
+output{display:block;position:sticky;top:0;background:var(--cream);color:var(--red);padding:8px 0}
+img{width:110px;margin:12px 0}li{margin:10px 0}button:disabled{opacity:.55}
+</style>
+<h1>Wishlist Wulan &amp; Ardi</h1>
+<label for="key">Kunci admin</label><input type="password" autocomplete="off" id="key"><button id="login">Buka daftar</button>
+<output id="info" role="status"></output>
+<div id="editor" hidden>
+<label for="address">Alamat pengiriman Wulan</label>
+<textarea rows="4" id="address" maxlength="700" placeholder="Nama penerima, jalan, nomor rumah, kecamatan, kota, kode pos"></textarea>
+<p>Alamat akan terlihat oleh tamu dengan tautan aktif.</p>
+<hr><label for="url">Tambah hadiah dari Shopee</label><input id="url" type="url" placeholder="Tempel tautan produk"><button id="check">Cek produk</button>
+<div id="preview" hidden><label for="name">Nama produk</label><input id="name" maxlength="140"><label for="image">URL foto produk dari Shopee</label><input type="url" id="image"><img id="photo" alt="Foto produk"></div>
+<label for="reset">Buka kembali jika salah konfirmasi</label><select id="reset"></select>
+<button id="save">Simpan perubahan</button>
+<ol id="list"></ol></div>
+<script>
+const $=id=>document.getElementById(id)
+let checked=''
+async function send(fields={}){
+ const res=await fetch('/api/invitation',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'manage',key:$('key').value,...fields})})
+ if(!res.ok)throw Error(res.status===403?'Cek kunci admin dan konfigurasi Netlify.':res.status===409?'Produk sudah ada atau data berubah. Muat ulang daftar.':'Cek link, nama, dan URL gambar Shopee.')
+ return res.json()
+}
+function task(id,fn){
+ $(id).onclick=async()=>{
+  const buttons=document.querySelectorAll('button')
+  buttons.forEach(b=>b.disabled=true)
+  $('info').textContent='Memproses…'
+  try{$('info').textContent=await fn()}catch(e){$('info').textContent=e.message}
+  finally{buttons.forEach(b=>b.disabled=false)}
+ }
+}
+function clearProduct(){checked='';$('preview').hidden=true;$('photo').removeAttribute('src')}
+$('url').oninput=clearProduct
+$('key').oninput=()=>{$('editor').hidden=true;$('address').value='';$('list').replaceChildren()}
+async function read(){
+ const data=await send()
+ $('address').value=data.address
+ $('editor').hidden=false
+ $('list').replaceChildren()
+ $('reset').replaceChildren(new Option('Tidak ada',''))
+ for(const x of data.items){
+  const li=document.createElement('li')
+  li.textContent=x.name+(x.purchased?' · Sudah dibeli':'')
+  $('list').append(li)
+  if(x.purchased)$('reset').add(new Option(x.name,x.id))
+ }
+ return data.items.length+' produk'
+}
+task('login',read)
+$('image').oninput=()=>{
+ const src=$('image').value.trim()
+ if(/^https:\/\/[a-z0-9.-]+\.susercontent\.com\/file\/[\w-]+$/i.test(src))$('photo').src=src
+ else $('photo').removeAttribute('src')
+}
+task('check',async()=>{
+ const url=$('url').value.trim()
+ const item=await send({preview:url})
+ checked=url;$('name').value=item.name;$('image').value=item.image;$('image').oninput();$('preview').hidden=false
+ return 'Periksa nama dan foto sebelum menyimpan. Jika kosong, lengkapi dari halaman produk.'
+})
+task('save',async()=>{
+ const url=$('url').value.trim(),reset=$('reset').value
+ if(url&&checked!==url)throw Error('Klik Cek produk dulu.')
+ if(reset&&!confirm('Buka kembali hadiah ini untuk semua tamu?'))return 'Dibatalkan.'
+ await send({save:true,address:$('address').value,reset,add:url?{url,name:$('name').value,image:$('image').value.trim()}:null})
+ clearProduct();$('url').value=''
+ return 'Tersimpan · '+await read()
+})
+</script></html>

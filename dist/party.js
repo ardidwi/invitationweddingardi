@@ -34,7 +34,7 @@ if(sheetLink)data.wishes=[]
 else data.wishes=data.wishes.filter(w=>!(w.by?.trim().toUpperCase()==='TEST ICT'&&w.text?.trim()==='May every trip give you stories that still make you laugh years later.'))
 function save(){try{localStorage.setItem(storageKey,JSON.stringify(sheetLink?{seen:data.seen}:data));return true}catch{return false}}
 function translate(){
- $('cal').href='https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:'Wulan & Ardi',dates:'20270124T010000Z/20270124T060000Z',ctz:'Asia/Jakarta',details:t('Akad nikah 08.00 WIB · Resepsi 11.00–13.00 WIB|Ceremony 8:00 AM WIB · Reception 11:00 AM–1:00 PM WIB'),location:address})
+ $('cal').href='https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:'Wulan & Ardi',dates:'20270124T010000Z/20270124T060000Z',ctz:'Asia/Jakarta',details:t('Akad nikah (khusus keluarga) 08.00 WIB · Resepsi 11.00–13.00 WIB|Ceremony (family only) 8:00 AM WIB · Reception 11:00 AM–1:00 PM WIB'),location:address})
  document.documentElement.lang=en?'en':'id'
  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t))
  $('idLang').setAttribute('aria-pressed',!en);$('enLang').setAttribute('aria-pressed',en)
@@ -133,7 +133,7 @@ audio.ontimeupdate=()=>{
 }
 $('scrub').oninput=()=>audio.currentTime=Math.max(0,$('scrub').value-15)
 const imagePath=n=>'album/VBH-'+n+'.webp'
-const booth=['9631','9616','9741','2540364']
+const booth=['2540309','9736','9667','2540364']
 let frame=0
 function advance(){
  if(document.hidden||$('cover').hidden)return
@@ -147,7 +147,7 @@ if(!reduce){
  setInterval(advance,2000)
 }
 
-function jump(id){modal.close();if(id==='travel')$('guide').showModal();$(id).scrollIntoView({behavior:reduce?'instant':'smooth'})}
+function jump(id){modal.close();if(id==='travel')return showGuide();$(id).scrollIntoView({behavior:reduce?'instant':'smooth'})}
 document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>jump(b.dataset.jump))
 $('openInvite').onclick=()=>{
  if(guestState==='error')return lookupGuest()
@@ -194,13 +194,13 @@ for(const id of ['grab','gojek'])$(id).onclick=e=>{
  action('Google Maps',()=>window.open($('maps').href,'_blank','noopener'),true)
  }
 }
-if(/^https:\/\//.test(registryUrl)){$('registry').href=registryUrl;$('registry').hidden=false}
-const photos='2540439 2540369 2540269 2540396 2540347 0144 0053 0122 0154 0179 2540401 0086 2540441 2540416 2540302 2540364 9616 9677 9631 9698 9729 9741 9743 9890'.split(' ')
+
+const photos='2540439 2540369 2540269 2540396 2540347 0144 0053 0122 0154 0179 0086 2540441 2540416 2540302 2540364 9677 9631 9741 9743 9890 0132 9667 9668 9727 9729 9736 9759 9772 9782 2540281 2540293 2540309 2540314'.split(' ')
 let current=0,expanded=false
 photos.forEach((p,i)=>{
  const b=document.createElement('button'),img=new Image()
- if(['2540347','0144','2540401','9677','9890'].includes(p))b.className='wide'
- img.loading='lazy';img.src=imagePath(p);img.alt='Wulan & Ardi'
+ if(['2540347','0144','9782','2540281','2540293','2540309','2540314','9677','9890'].includes(p))b.className='wide'
+ img.loading='lazy';img.src=imagePath(p).replace("album/","frames/");img.alt='Wulan & Ardi'
  b.hidden=i>=7;b.append(img);b.onclick=()=>{slide(i);light.showModal()};$('grid').append(b)
 })
 function albumLabels(){[...$('grid').children].forEach((b,i)=>b.ariaLabel=t('Foto |Photo ')+(i+1))}
@@ -344,7 +344,12 @@ function showDoaResult(i){
  action(t('Putar lagi|Spin again'),()=>{modal.close();$('wheelDisc').scrollIntoView({block:'center'});spinWheel()})
 }
 $('traffic').href=$('maps').href+'&travelmode=driving'
-$('guideBtn').onclick=()=>$('guide').showModal()
+function showGuide(){
+ const guide=$('guide')
+ if(!guide.open)guide.showModal()
+ guide.scrollTop=0
+}
+$('guideBtn').onclick=showGuide
 $('guideCopy').onclick=copyVenue
 async function copyInfo(value,button){
  try{await navigator.clipboard.writeText(value);button.textContent=t('Tersalin!|Copied!')}
@@ -362,7 +367,7 @@ async function loadGift(){
  $('pending').hidden=$('retryGift').hidden=true
  box.textContent=t('Memuat…|Loading…')
  try{
-  const {accounts}=await api('gift')
+  const {accounts}=await api('gift');$('registry').hidden=false
   box.replaceChildren()
   for(const {number,holder} of accounts){
    const card=el('article',''),logo=new Image(),btn=el('button','')
@@ -536,5 +541,5 @@ async function lookupGuest(){
 }
 if(sheetLink){
  lookupGuest()
- setInterval(()=>{if(guestState==='ready'&&!document.hidden&&!main.hidden)refreshGuestbook(false)},60000)
+ setInterval(()=>{if(guestState==='ready'&&!document.hidden&&!main.hidden&&$('wall').getBoundingClientRect().top<innerHeight&&$('wall').getBoundingClientRect().bottom>0)refreshGuestbook(false)},60000)
 }
