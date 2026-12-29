@@ -30,8 +30,7 @@ export async function handle(request,store){
     if(!result.modified)continue
    }
    const list=Object.values(rows)
-   return reply({mine:rows[id]?.count??null,yes:list.filter(r=>r.count>0).length,no:list.filter(r=>!r.count).length,
-    people:list.reduce((n,r)=>n+r.count,0),
+   return reply({mine:rows[id]?.count??null,
     wishes:list.filter(r=>r.text).sort((a,b)=>b.time-a.time).map(({by,text})=>({by,text}))})
   }
   return reply({},409)

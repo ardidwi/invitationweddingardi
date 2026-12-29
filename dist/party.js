@@ -42,7 +42,6 @@ function translate(){
  $('photo').ariaLabel=t('Foto berikutnya|Next photo')
  syncMusic()
  $('routeStatus').textContent=''
- showCounts()
  $('saved').textContent=sheetLink?'':data.rsvp?t('Jawaban tersimpan di perangkat ini.|Saved on this device.'):''
  $('countdown').textContent=''
  const days=Math.ceil((Date.parse('2027-01-24T00:00:00+07:00')-Date.now())/86400000)
@@ -318,7 +317,7 @@ async function copyInfo(value,button){
  try{await navigator.clipboard.writeText(value);button.textContent=t('Tersalin!|Copied!')}
  catch{button.textContent=value}
 }
-let totals=null,submitting=false,sequence=0
+let submitting=false,sequence=0
 $('previewNote').hidden=sheetLink
 async function api(action,fields={}){
  const res=await fetch('/api/invitation',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:guestKey,action,...fields})})
@@ -343,32 +342,24 @@ async function loadGift(){
  }catch{box.textContent=t('Detail hadiah belum bisa dimuat.|Gift details unavailable.');$('retryGift').hidden=false}
 }
 $('retryGift').onclick=loadGift
-function showCounts(){
- const c=Number(data.rsvp?.count)
- const r=sheetLink?totals:{yes:Number(c>0),no:Number(c===0),people:c||0}
- $('yesCount').textContent=r?.yes??'–'
- $('noCount').textContent=r?.no??'–'
- $('peopleCount').textContent=r?t('Jumlah undangan yang menjawab · |Invitations responding · ')+(r.yes+r.no)+t(' · Total tamu hadir | · Guests attending ')+r.people:''
-}
-function applyTotals(r){
+function applyGuestbook(r){
  sequence++
- totals=r
  data.wishes=r.wishes
- showCounts();renderBook()
+ renderBook()
 }
 let edited=false
 $('wish').addEventListener('change',()=>edited=true)
-async function refreshTotals(first){
+async function refreshGuestbook(first){
  const version=sequence
  try{
   const r=await api('summary')
   if(submitting||version!==sequence)return
-  applyTotals(r)
+  applyGuestbook(r)
   if(first&&!edited&&r.mine!==null){
    choices.value=r.mine?'yes':'no'
    $('attendance').value=String(Math.min(r.mine||1,$('attendance').options.length));choose()
   }
- }catch{if(!totals)$('peopleCount').textContent=t('Rekap belum tersedia.|Totals unavailable.')}
+ }catch{/* Keep the current wishes until the next refresh. */}
 }
 // Adapted from setProgressSobek in Iqbal's views/index.ejs
 let cutting=null,opened=false,startX=0,moved=false,lastCut=0
@@ -427,8 +418,8 @@ function renderBook(){
   const group=el('div','');group.className='notes'
   for(const x of data.wishes.slice(i,i+4)){
    const card=el('button','');card.className='memo'
-   card.append(el('strong',x.by),el('i',x.text),el('span',status(x)))
-   card.onclick=()=>{panel(x.by,x.text);$('inner').append(el('small',status(x)))}
+   card.append(el('strong',x.by),el('i',x.text))
+   card.onclick=()=>panel(x.by,x.text)
    group.append(card)
   }
   book.append(group)
@@ -463,7 +454,7 @@ $('wish').onsubmit=async e=>{
   submit.disabled=true
   $('saved').textContent=t('Mengirim…|Sending…')
   try{
-   applyTotals(await api('submit',{count:Number(count),text}))
+   applyGuestbook(await api('submit',{count:Number(count),text}))
    $('saved').textContent=t('RSVP tersimpan.|RSVP saved.')
   }catch{
    $('saved').textContent=t('Gagal menyimpan. Coba lagi.|Could not save. Please retry.')
@@ -471,7 +462,6 @@ $('wish').onsubmit=async e=>{
   }finally{submitting=false;submit.disabled=false}
  }else{
  data.rsvp={name:by,count}
- showCounts()
  if(text){data.wishes.unshift({by,text,count});renderBook()}
  const stored=save()
  $('saved').textContent=stored?t('Tersimpan di browser ini.|Saved in this browser.'):t('Hanya di sesi ini.|Only in this session.')
@@ -507,11 +497,11 @@ async function lookupGuest(){
   $('attendance').value=row.quota===2&&data.rsvp?.count==='2'?'2':'1'
   choose()
   guestState='ready'
-  refreshTotals(true)
+  refreshGuestbook(true)
  }catch{guestState='error'}
  finally{translate()}
 }
 if(sheetLink){
  lookupGuest()
- setInterval(()=>{if(guestState==='ready'&&!document.hidden&&!main.hidden)refreshTotals(false)},60000)
+ setInterval(()=>{if(guestState==='ready'&&!document.hidden&&!main.hidden)refreshGuestbook(false)},60000)
 }
