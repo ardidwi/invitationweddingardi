@@ -1,5 +1,6 @@
 <!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Kelola wishlist · Wulan &amp; Ardi</title>
 <link rel="stylesheet" href="/party.css?v=26">
+<link rel="stylesheet" href="/notice.css?v=1"><script defer src="/notice.js?v=1"></script>
 <style>
 body{max-width:550px;background:var(--cream);padding:28px 18px;color:var(--ink)}
 h1{font:42px C;margin:12px 0}label{display:block;margin:16px 0 6px}
@@ -70,7 +71,7 @@ task('check',async()=>{
 task('save',async()=>{
  const url=$('url').value.trim(),reset=$('reset').value
  if(url&&checked!==url)throw Error('Klik Cek produk dulu.')
- if(reset&&!confirm('Buka kembali hadiah ini untuk semua tamu?'))return 'Dibatalkan.'
+ if(reset&&!await weddingNotice({title:'Buka kembali kado?',message:$('reset').selectedOptions[0].text+' akan tersedia lagi untuk semua tamu.',cancel:'Batal',accept:'Buka kembali'}))return 'Dibatalkan.'
  await send({save:true,address:$('address').value,reset,add:url?{url,name:$('name').value,image:$('image').value.trim()}:null})
  clearProduct();$('url').value=''
  return 'Tersimpan · '+await read()

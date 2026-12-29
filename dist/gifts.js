@@ -1,6 +1,6 @@
 ;(()=>{
  const box=$('wishlist'),grid=$('items'),msg=$('wlStatus')
- let busy=false
+ let busy=false,asking=false
  function render({address,items}){
   const shipping=$('shipping')
   shipping.replaceChildren()
@@ -21,8 +21,16 @@
    }else{
     const link=el('a',t('Lihat di Shopee ↗|View on Shopee ↗')),buy=el('button',t('Sudah dibeli|Purchased'))
     link.href=product.url;link.target='_blank';link.rel='noopener noreferrer'
-    buy.onclick=()=>{
-     if(!busy&&confirm(product.name+'\n\n'+t('Sudah selesai checkout? Kado ini akan dikunci untuk semua tamu.|Finished checkout? This gift will be locked for everyone.')))load(product.id)
+    buy.onclick=async()=>{
+     if(busy||asking)return
+     asking=true
+     const yes=await weddingNotice({
+      title:t('Konfirmasi Kado|Confirm Your Gift'),product,
+      message:t('Sudah selesai checkout di Shopee? Setelah dikonfirmasi, kado ini tidak bisa dipilih lagi oleh tamu lain.|Finished checking out on Shopee? Once confirmed, this gift will no longer be available to other guests.'),
+      cancel:t('Batal|Cancel'),accept:t('Ya, sudah dibeli|Yes, I bought it')
+     })
+     asking=false
+     if(yes&&box.open)load(product.id)
     }
     card.append(link,buy)
    }
@@ -30,22 +38,32 @@
   }
  }
  async function load(item){
-  if(busy)return
+  if(busy||asking)return
   busy=true;grid.inert=true;grid.ariaBusy='true'
   msg.textContent=t('Memuat…|Loading…')
-  try{
-   let result=''
-   if(item){
-    try{await api('purchase',{item});result=t('Terima kasih atas kadonya!|Thank you for the gift!')}
-    catch{result=t('Konfirmasi gagal. Cek status terbaru di daftar.|Confirmation failed. Check the updated list.')}
+  let notice
+  if(item){
+   try{
+    await api('purchase',{item})
+    notice={title:t('Terima Kasih!|Thank You!'),message:t('Kado pilihanmu sangat berarti bagi kami. Terima kasih sudah berbagi kebahagiaan di hari istimewa kami.|Your thoughtful gift means so much to us. Thank you for sharing in the joy of our wedding day.'),signature:t('Dengan cinta,|With love,')}
+   }catch(e){
+    notice=e.status===409
+     ?{title:t('Kado sudah dipilih|Gift already claimed'),message:t('Kado ini sudah dikonfirmasi. Silakan cek daftar terbaru.|This gift has already been confirmed. Please check the updated list.')}
+     :{title:t('Cek status kado|Check gift status'),message:t('Konfirmasi belum bisa dipastikan. Periksa status kado sebelum mencoba lagi.|We couldn’t verify your confirmation. Check the gift status before trying again.')}
    }
-   render(await api('wishlist'))
-   msg.textContent=result
-   if(result)alert(result)
+  }
+  try{
+   const data=await api('wishlist')
+   if(box.open)render(data)
+   msg.textContent=''
   }catch{
    grid.replaceChildren();$('shipping').replaceChildren()
    msg.textContent=t('Daftar belum bisa dimuat. Coba lagi.|Could not load gifts. Please retry.')
   }finally{busy=false;grid.inert=false;grid.ariaBusy='false'}
+  if(notice&&box.open){
+   await weddingNotice({...notice,accept:t('Tutup|Close')})
+   if(box.open)$('wlClose').focus({preventScroll:true})
+  }
  }
  $('registry').onclick=()=>{box.showModal();box.scrollTop=0;load()}
  $('wlClose').onclick=()=>box.close()

@@ -348,8 +348,8 @@ function showDoaResult(i){
  const text=t(daftarDoa[i])
  panel(t('Untuk Wulan & Ardi|For Wulan & Ardi'),text)
  $('inner').prepend(doodle(i))
- action(t('Pakai ucapan ini|Use this wish'),()=>{
-  if($('text').value.trim()&&!confirm(t('Ganti ucapan yang sudah ditulis?|Replace your current wish?')))return
+ action(t('Pakai ucapan ini|Use this wish'),async()=>{
+  if($('text').value.trim()&&!await weddingNotice({title:t('Ganti ucapan?|Replace your wish?'),message:t('Ucapan yang sudah kamu tulis akan diganti dengan ucapan ini.|This wish will replace the message you’ve written.'),cancel:t('Batal|Cancel'),accept:t('Ganti ucapan|Replace')}))return
   $('text').value=text;$('text').oninput();jump('wish')
  },true)
  action(t('Putar lagi|Spin again'),()=>{modal.close();$('wheelDisc').scrollIntoView({block:'center'});spinWheel()})
@@ -370,7 +370,7 @@ let submitting=false,sequence=0
 $('previewNote').hidden=sheetLink
 async function api(action,fields={}){
  const res=await fetch('/api/invitation',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:guestKey,action,...fields})})
- if(!res.ok)throw Error('Unavailable')
+ if(!res.ok)throw Object.assign(Error('Unavailable'),{status:res.status})
  return res.json()
 }
 async function loadGift(){

@@ -1,0 +1,16 @@
+@font-face{font-family:NoticeScript;src:url('/Parisienne.woff');font-display:swap}
+dialog.weddingNotice{position:fixed;inset:0;margin:auto;background:#faf7ee;color:#431923;border:1px solid #aa7476;box-shadow:0 14px 60px #17040b40,inset 0 0 0 6px #faf7ee,inset 0 0 0 7px #b0807050;border-radius:10px;width:min(92vw,380px);max-height:90dvh;overflow:auto;overscroll-behavior:contain;padding:26px clamp(20px,6vw,30px);font:16px/1.45 J,sans-serif;text-align:center}
+dialog.weddingNotice[open]{animation:noticeIn .24s ease-out}
+@keyframes noticeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+dialog.weddingNotice::backdrop{background:#240b16a1;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.weddingNotice .ornament{display:flex;align-items:center;justify-content:center;gap:12px;font:26px/1 Georgia;color:#8c3d49}
+.weddingNotice .ornament:before,.weddingNotice .ornament:after{content:'';width:48px;height:1px;background:#b88980}
+.weddingNotice h2,.weddingNotice strong{display:block;font:400 clamp(30px,8.4vw,39px)/1.25 NoticeScript,C,serif;letter-spacing:0;margin:10px 0;color:#641c28}
+.weddingNotice strong{font-size:32px;margin:2px auto 20px}
+.weddingNotice p{margin:15px auto 20px;text-wrap:pretty}
+.weddingNotice figure{display:flex;align-items:center;gap:14px;border-block:1px solid #641c2827;padding:12px 0;margin:14px 0;text-align:left;font:17px/1.25 J,sans-serif;letter-spacing:0}
+.weddingNotice img{width:30%;aspect-ratio:1;object-fit:contain;background:white;border-radius:5px}
+.weddingNotice .choices{display:flex;flex-wrap:wrap;gap:9px}
+.weddingNotice button{min-height:46px;flex:1 0 auto;padding:9px 14px;margin:0;font:15px J,sans-serif;border-radius:6px;border:1px solid #641c28;background:transparent;color:#641c28}
+.weddingNotice button.accept{background:#641c28;color:white}
+.weddingNotice button:focus-visible{outline:2px solid #a96749;outline-offset:3px}
