@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Kirim undangan · Wulan &amp; Ardi</title>
+<style>
+@font-face{font-family:J;src:url(/Jost_400Regular.ttf)}@font-face{font-family:P;src:url(/Parisienne.woff)}
+*{box-sizing:border-box}body{background:#f8f5ed;color:#3c2422;font:16px/1.45 J,sans-serif;margin:0}main{width:min(100%,520px);margin:auto;padding:30px 20px 60px}h1{font:normal 43px P,serif;color:#641c28;text-align:center;margin:0 0 16px}img{display:block;width:100%;box-shadow:0 4px 15px #47242212}
+section{display:flex;gap:10px;margin:14px 0;align-items:center}a,button{font:inherit;cursor:pointer;color:#641c28;text-align:center;flex:1}button{border:1px solid #641c28;background:transparent;padding:11px;border-radius:6px}button.primary{color:#fffaf1;background:#641c28}button:disabled{opacity:.48;cursor:default}input,textarea,select{background:#fffefa;border:1px solid #bbada7;padding:10px;color:inherit;font:inherit;border-radius:6px;min-width:0}input,textarea{width:100%}textarea{font-size:15px;resize:vertical}label{flex:1}p{font-size:15px}#info{color:#641c28}#status{position:sticky;bottom:10px;background:#372122;color:white;padding:12px;text-align:center;border-radius:6px}#status:empty,[hidden]{display:none}small{display:block;letter-spacing:3px;text-align:center;margin-bottom:6px;color:#641c28}
+</style></head>
+<body><main>
+<small>24 · 01 · 2027</small><h1>Kirim undangan</h1>
+<img id="photo" alt="Kartu undangan Wulan dan Ardi" src="/adwp-card-v3.jpg">
+<section><button id="copy" class="primary">Salin foto</button><a href="/adwp-card-v3.jpg" download="Wulan-Ardi.jpg">Unduh JPG</a></section>
+<section><label for="link">Link pribadi dari spreadsheet</label><select id="lang" aria-label="Bahasa pesan"><option>ID</option><option>EN</option></select></section>
+<input id="link" type="url" autocomplete="off" spellcheck="false" placeholder="Tempel link kolom F atau G">
+<p id="info">Link hanya diproses di perangkat ini. Pastikan penerima sesuai dengan baris tamu di spreadsheet.</p>
+<div id="output" hidden><textarea id="caption" aria-label="Pesan undangan" rows="7"></textarea>
+<section><button id="text" class="primary">Salin caption</button><button id="share" hidden>Bagikan foto & pesan</button></section></div>
+<p>Di WhatsApp Web, tempel foto dulu. Setelah foto muncul, salin caption dari sini dan tempel di bawah foto. Periksa link sebelum mengirim.</p>
+<div role="status" id="status"></div>
+</main><script>
+const $=id=>document.getElementById(id)
+const say=msg=>$('status').textContent=msg
+let file
+const ready=fetch('/adwp-card-v3.jpg').then(r=>r.blob()).then(b=>{
+ if(b.type==='image/jpeg')file=new File([b],'Wulan-Ardi.jpg',{type:b.type})
+ $('share').hidden=!(file&&navigator.canShare?.({files:[file]}))
+}).catch(()=>{})
+function personal(value){
+ const u=new URL(value)
+ if(u.origin!==location.origin||u.username||u.password)throw Error()
+ const key=u.pathname.replace(/\/$/,'')==='/undangan'?u.hash.slice(1):u.pathname.match(/^\/to\/(g_[a-f0-9]{32})\/?$/)?.[1]
+ if(!/^g_[a-f0-9]{32}$/.test(key||''))throw Error()
+ return u.href
+}
+function refresh(){
+ say('');$('output').hidden=true;$('caption').value=''
+ const input=$('link').value.trim()
+ if(!input)return
+ let url
+ try{url=personal(input)}catch{return say('Tempel satu link tamu lengkap, termasuk kode pribadinya.')}
+ const id='Kami mengundangmu untuk merayakan pernikahan kami.\n\nMinggu, 24 Januari 2027\nAroem Resto & Ballroom, Gading Serpong\n\nUndangan dan RSVP'
+ const en='We would love to celebrate our wedding with you.\n\nSunday, 24 January 2027\nAroem Resto & Ballroom, Gading Serpong\n\nInvitation and RSVP'
+ $('caption').value='*Wulan & Ardi*\n\n'+($('lang').value==='EN'?en:id)+'\n'+url
+ $('output').hidden=false
+}
+$('link').oninput=$('lang').onchange=refresh
+$('copy').onclick=async()=>{
+ try{
+ if(!$('photo').naturalWidth) return say('Tunggu foto selesai dimuat, lalu coba lagi.')
+ const c=document.createElement('canvas');c.width=1200;c.height=630
+ c.getContext('2d').drawImage($('photo'),0,0)
+ const png=new Promise(resolve=>c.toBlob(resolve,'image/png'))
+ await navigator.clipboard.write([new ClipboardItem({'image/png':png})])
+ say('Foto disalin. Tempel di WhatsApp, lalu kembali untuk menyalin caption.')
+ }catch{say('Pilih Unduh JPG lalu lampirkan sebagai foto di WhatsApp.')}
+}
+$('text').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('caption').value);say('Caption disalin. Tempel di bawah foto.')}
+ catch{$('caption').select();say('Salin teks yang sudah dipilih.')}
+}
+$('share').onclick=async()=>{
+ try{await navigator.share({files:[file],text:$('caption').value});say('Pastikan link ikut terkirim bersama foto.')}
+ catch(e){if(e.name!=='AbortError')say('Gunakan Unduh JPG dan Salin caption.')}
+}
+</script></body></html>

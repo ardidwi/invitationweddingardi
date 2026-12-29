@@ -1,2 +1,7 @@
 /adwp-card-v3.jpg
   Cache-Control: public, max-age=604800, immutable
+  Access-Control-Allow-Origin: *
+/undangan
+  Access-Control-Allow-Origin: *
+/to/*
+  Access-Control-Allow-Origin: *
