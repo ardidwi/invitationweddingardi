@@ -21,8 +21,9 @@ for(const start of ['<section id="album">','<dialog id="light">','<footer>']){
  const part=h.split(start)[1].split('</'+start.slice(1).split(/[ >]/)[0]+'>')[0]
  assert(part.includes('href="https://www.instagram.com/visualbyhati/" target="_blank" rel="noopener noreferrer"'))
  if(start.includes('album')){
-  assert(part.includes('<h2 id="gallery">Our Gallery</h2>'))
-  assert(part.includes('<strong>See our photo gallery</strong>'))
+  assert(part.includes('<h2 id="gallery" data-t="Galeri Kami|Our Gallery">Galeri Kami</h2>'))
+  assert(part.includes('<strong data-t="Lihat galeri foto kami|See our photo gallery">Lihat galeri foto kami</strong>'))
+  assert(part.includes('data-t="oleh|by"'))
  }else assert(part.includes('Foto oleh|Photography by'))
 }
 for(const id of ['spotLink','spotify']) assert(h.includes('id="'+id+'" href="https://open.spotify.com/playlist/69x8TXRhO6dpW94K0V97NE"'))
