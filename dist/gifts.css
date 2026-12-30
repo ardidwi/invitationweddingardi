@@ -1,6 +1,5 @@
 #guide,#wishlist{position:fixed;inset:0;margin:auto;overflow-y:auto;overscroll-behavior:contain;max-height:84vh;max-height:84dvh;animation:none;transform:none;opacity:1;background:var(--cream);color:var(--ink);border:1px solid #631d2940}
 #guide:not([open]),#wishlist:not([open]){display:none}
-#guide .x{position:sticky;display:block;margin-left:auto;top:0;z-index:2}
 #guide h3{margin-top:0}
 .pair figcaption{font:400 clamp(11px,3vw,13px)/1.5 J,sans-serif}
 .pair figcaption .full{font:400 clamp(16px,4.3vw,21px)/1.1 C,serif;margin:8px 0 11px;min-height:2.2em;text-wrap:balance}
@@ -38,9 +37,9 @@
 #inner h3{margin:0 0 14px}
 #inner button{min-height:44px}
 #modal.menuList #inner button{width:100%;text-align:left;padding:9px 5px;border-top:1px solid #68233222;margin:0}
-#modal.menuList #inner button:after,#guide .tools a:after{content:'↗︎';font:16px Arial,sans-serif}
+#modal.menuList #inner button:after{content:'↗︎';font:16px Arial,sans-serif}
 #modal.menuList #inner button:after{content:'›';float:right;font-size:22px}
-#guide .x,#modal .x,#light .x{
+#modal .x,#light .x{
  position:absolute;inset:calc(50% - 22px) 9px auto auto;display:grid;place-items:center;
  width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;appearance:none;
  background:radial-gradient(circle closest-side,#7024330f 79%,#70243325 80% 83%,transparent 84%);
@@ -62,7 +61,10 @@ dialog .x:active,#wlClose:active{transform:scale(.91)}
 #guide .logos{border-bottom:1px solid #69223322;padding-bottom:20px;margin-bottom:20px}
 #guide .logos img{height:23px;width:auto}
 #guide .tools{margin-top:18px}
-#guide .tools a{background:transparent;border-color:transparent;color:var(--red);gap:6px}
+#guide .tools a{background:#681e30;color:#fff;gap:6px;font:600 15px/1.25 J,sans-serif;text-align:center;padding:10px 6px}
+#guide .tools svg{flex:none}
+@media(prefers-color-scheme:dark){#guide .tools a{background:#ffd0d9;color:#421322}}
+@media(max-width:359px){#guide .tools{grid-template-columns:1fr}}
 #light #prev,#light #next{height:48px;line-height:1}
 @media(prefers-reduced-motion:no-preference){
  #guide[open],#wishlist[open],#modal[open]{animation:panelRise .21s ease-out}
@@ -104,7 +106,6 @@ footer{padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 #items article,#items img{border-radius:10px}
 #items h4{line-height:1.35}
 #items a{border-radius:7px}
-#guide .tools a:after{content:'';width:12px;height:12px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23681e2d' stroke-width='1.6'%3E%3Cpath d='M2 14 14 2M3 2h11v11'/%3E%3C/svg%3E")}
 @media(max-width:370px){
  .times>div{display:grid;gap:2px;padding:8px 0}
  .pair{gap:10px}
@@ -131,7 +132,6 @@ footer{padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 .languages button{font-weight:500;letter-spacing:.04em}
 .languages button[aria-pressed=true]{font-weight:700;box-shadow:0 1px 4px #1d070e44}
 #guide h3,#wishlist h3{text-wrap:balance}
-#guide .tools a:after{font-family:Arial,sans-serif}
 @media(max-width:370px){#guide header,#wishlist header{padding-left:12px;padding-right:54px}}
 @media(max-height:510px) and (orientation:landscape){
  #guide header,#wishlist header{padding-right:58px}
@@ -147,11 +147,15 @@ main section:not(#home) h2,#guide h3,#wishlist h3,#inner h3{
 main section:not(.wine):not(#home) h2{color:var(--red)}
 main section>small{font-weight:600}
 
-#wishlist header{display:flex;justify-content:space-between;gap:8px;padding-inline:0;flex-wrap:wrap}
-#wishlist h3{text-align:left;overflow-wrap:anywhere}
-#wishlist #wlClose{
+#guide header,#wishlist header{display:flex;justify-content:space-between;gap:8px;padding-inline:0;flex-wrap:wrap}
+#guide h3,#wishlist h3{text-align:left;overflow-wrap:anywhere}
+#guide #guideClose,#wishlist #wlClose{
  display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-left:auto;
  min-height:44px;padding:0 13px;border-radius:24px;border:1px solid #fff9;
  background:#681e30;color:#fff;font:600 15px/1.2 J,sans-serif;appearance:none
 }
-@media(prefers-color-scheme:dark){#wishlist #wlClose{background:#ffd0d9;color:#421322;border-color:#421322}}
+@media(prefers-color-scheme:dark){#guide #guideClose,#wishlist #wlClose{background:#ffd0d9;color:#421322;border-color:#421322}}
+
+#guide header{padding-inline:clamp(12px,4vw,20px)}
+#guide #guideClose:before,#guide #guideClose:after{content:none}
+#guide #guideClose{position:static;inset:auto;width:auto;height:auto;white-space:nowrap;flex:none}
