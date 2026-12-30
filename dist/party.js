@@ -36,6 +36,10 @@ function save(){try{localStorage.setItem(storageKey,JSON.stringify(sheetLink?{se
 function translate(){
  $('cal').href='https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:'Wulan & Ardi',dates:'20270124T010000Z/20270124T060000Z',ctz:'Asia/Jakarta',details:t('Akad nikah (khusus keluarga) 08.00 WIB · Resepsi 11.00–13.00 WIB|Ceremony (family only) 8:00 AM WIB · Reception 11:00 AM–1:00 PM WIB'),location:address})
  document.documentElement.lang=en?'en':'id'
+ document.querySelectorAll('dialog .x,#wlClose').forEach(b=>b.setAttribute('aria-label',t('Tutup|Close')))
+ $('attendance').setAttribute('aria-label',t('Jumlah tamu|Guests'))
+ $('prev').setAttribute('aria-label',t('Foto sebelumnya|Previous photo'))
+ $('next').setAttribute('aria-label',t('Foto berikutnya|Next photo'))
  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t))
  $('idLang').setAttribute('aria-pressed',!en);$('enLang').setAttribute('aria-pressed',en)
  $('openInvite').disabled=guestState==='loading'
@@ -47,16 +51,23 @@ function translate(){
  guest||(friend?t('Sahabat kami|Our dear friend'):t('Keluarga & sahabat|Family & friends'))
  $('photo').ariaLabel=t('Foto berikutnya|Next photo')
  syncMusic()
- $('routeStatus').textContent=''
+ $('guideStatus').textContent=$('routeStatus').textContent=''
+ $('strip').setAttribute('aria-label',t('Buka amplop|Open envelope'))
+ $('scrub').setAttribute('aria-label',t('Posisi lagu|Playback position'))
+ light.setAttribute('aria-label',t('Galeri foto|Photo gallery'))
+ document.querySelector('nav').setAttribute('aria-label',t('Navigasi undangan|Invitation navigation'))
  $('saved').textContent=sheetLink?'':data.rsvp?t('Jawaban tersimpan di perangkat ini.|Saved on this device.'):''
  $('countdown').textContent=''
  const days=Math.ceil((Date.parse('2027-01-24T00:00:00+07:00')-Date.now())/86400000)
- if(days>0)$('countdown').textContent=days+t(' hari lagi| days to go')
+ if(days>0)$('countdown').textContent=days+t(days===1?' hari lagi| day to go':' hari lagi| days to go')
  $('more').textContent=expanded?t('Tampilkan lebih sedikit|Show fewer'):t($('more').dataset.t)
  albumLabels();collection();renderBook();$('weather').href='https://www.google.com/search?q='+encodeURIComponent(t('cuaca Medang Gading Serpong|weather Medang Gading Serpong'))
 }
 for(const lang of ['id','en'])$(lang+'Lang').onclick=()=>{
+ const anchor=[...main.querySelectorAll('section,footer')].find(node=>!main.hidden&&node.getBoundingClientRect().bottom>innerHeight*.35)
+ const offset=anchor?.getBoundingClientRect().top
  en=lang==='en';const url=new URL(location.href);url.searchParams.set('lang',lang);history.replaceState(null,'',url);translate()
+ if(anchor)window.scrollBy({top:anchor.getBoundingClientRect().top-offset,behavior:'instant'})
 }
 audio.volume=.58
 let spotifyActive=false,spotifyController=null,resumeTimer
@@ -161,6 +172,18 @@ async function advance(){
 $('photo').onclick=advance
 if(!reduce)setInterval(advance,4000)
 
+const navLinks=[...document.querySelectorAll('nav [data-jump]')]
+if('IntersectionObserver' in window){
+ const activeSection=new IntersectionObserver(entries=>{
+  for(const entry of entries)if(entry.isIntersecting){
+   for(const button of navLinks){
+    if(button.dataset.jump===entry.target.id)button.setAttribute('aria-current','location')
+    else button.removeAttribute('aria-current')
+   }
+  }
+ },{rootMargin:'-28% 0px -62% 0px'})
+ document.querySelectorAll('main section').forEach(section=>activeSection.observe(section))
+}
 function jump(id){modal.close();if(id==='travel')return showGuide();$(id).scrollIntoView({behavior:reduce?'instant':'smooth'})}
 document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>jump(b.dataset.jump))
 $('openInvite').onclick=()=>{
@@ -180,15 +203,28 @@ function action(label,fn,primary=false){
  const b=el('button',label);b.onclick=fn;if(primary)b.className='cta';$('inner').append(b)
 }
 function panel(title,msg){
- $('inner').replaceChildren(el('h3',title))
+ const heading=el('h3',title)
+ heading.id='panelTitle'
+ modal.classList.remove('menuList')
+ $('inner').replaceChildren(heading)
  if(msg)$('inner').append(el('p',msg))
  if(!modal.open)modal.showModal()
  modal.scrollTop=0
 }
-document.querySelectorAll('.x').forEach(b=>b.onclick=()=>b.parentNode.close())
+document.querySelectorAll('.x').forEach(b=>b.onclick=()=>b.closest('dialog').close())
+for(const dialog of [modal,light,$('guide'),$('wishlist')]){
+ const outside=e=>{
+  const r=dialog.getBoundingClientRect()
+  return e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)
+ }
+ let startedOutside=false
+ dialog.addEventListener('pointerdown',e=>{startedOutside=outside(e)})
+ dialog.addEventListener('click',e=>{if(startedOutside&&outside(e))dialog.close();startedOutside=false})
+}
 $('menuBtn').onclick=()=>{
  panel('Wulan & Ardi')
- for(const [id,s] of Object.entries({couple:'Mempelai|The couple',event:'Akad & resepsi|Ceremony & reception',travel:'📍 Travel Guide & Drop-off',playlist:'Musik & Spotify|Music & Spotify',gallery:'Galeri|Gallery',gift:'Tanda kasih|Gifts',wishes:'Roda doa|Spin a wish',wall:'Buku tamu|Guestbook',rsvp:'RSVP'}))action(t(s),()=>jump(id))
+ modal.classList.add('menuList')
+ for(const [id,s] of Object.entries({couple:'Mempelai|The couple',event:'Akad & resepsi|Ceremony & reception',travel:'📍 Panduan lokasi|📍 Travel Guide',playlist:'Musik & Spotify|Music & Spotify',gallery:'Galeri|Gallery',gift:'Tanda kasih|Gifts',wishes:'Roda doa|Spin a wish',wall:'Buku tamu|Guestbook',rsvp:'RSVP'}))action(t(s),()=>jump(id))
 }
 
 const lat='-6.2724125',lng='106.616140625',dest=encodeURIComponent(venue)
@@ -204,7 +240,7 @@ $('copy').onclick=copyVenue
 for(const id of ['grab','gojek'])$(id).onclick=e=>{
  copyVenue()
  if(!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){
- e.preventDefault();panel($(id).textContent,address+'\n\n'+t('Buka undangan di ponsel untuk memesan perjalanan.|Open this invitation on your phone to book a ride.'))
+ e.preventDefault();panel(id==='grab'?'Grab':'Gojek',address+'\n\n'+t('Buka undangan di ponsel untuk memesan perjalanan.|Open this invitation on your phone to book a ride.'))
  action('Google Maps',()=>window.open($('maps').href,'_blank','noopener'),true)
  }
 }
@@ -366,6 +402,7 @@ function showDoaResult(i){
 $('traffic').href=$('maps').href+'&travelmode=driving'
 function showGuide(){
  const guide=$('guide')
+ $('guideStatus').textContent=''
  if(!guide.open)guide.showModal()
  guide.scrollTop=0
 }

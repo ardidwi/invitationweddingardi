@@ -26,3 +26,117 @@
 #items .taken img{opacity:.42;filter:grayscale(1)}
 #items .taken span{background:#ebe6de;color:#53463d}
 #items[aria-busy=true]{pointer-events:none;opacity:.6}
+
+/* Keep controls legible in the invitation palette and clear of scrolling text. */
+#guide,#wishlist,#modal,#light{color-scheme:light;overscroll-behavior:contain;scrollbar-width:thin}
+#guide,#wishlist,#modal{background:var(--cream);color:var(--ink);border:1px solid #71364126;border-radius:20px;box-shadow:0 22px 65px #2009134d;max-height:88dvh}
+#guide::backdrop,#wishlist::backdrop,#modal::backdrop,#light::backdrop{background:#210e19a8;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#guide,#modal{width:min(92vw,410px);padding:0}
+#guide header,#wishlist header,#modal header{display:grid;align-items:center;position:sticky;top:0;z-index:3;min-height:72px;padding:12px 55px;background:var(--cream);border-bottom:1px solid #69223322}
+#guide h3,#wishlist h3{font:clamp(29px,8.8vw,38px)/1.25 Parisienne,C,serif;margin:0;color:var(--red);text-decoration:none;letter-spacing:0;outline:none}
+#modal header{min-height:56px;border:none}
+#inner{padding:0 22px 24px}
+#inner h3{margin:0 0 14px}
+#inner button{min-height:44px}
+#modal.menuList #inner button{width:100%;text-align:left;padding:9px 5px;border-top:1px solid #68233222;margin:0}
+#modal.menuList #inner button:after,#guide .tools a:after{content:'↗︎';font:16px Arial,sans-serif}
+#modal.menuList #inner button:after{content:'›';float:right;font-size:22px}
+#guide .x,#modal .x,#light .x,#wishlist #wlClose{
+ position:absolute;inset:calc(50% - 22px) 9px auto auto;display:grid;place-items:center;
+ width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;appearance:none;
+ background:radial-gradient(circle closest-side,#7024330f 79%,#70243325 80% 83%,transparent 84%);
+ color:var(--red);font-size:0;line-height:0;-webkit-tap-highlight-color:transparent;
+ outline:none;transition:transform .16s ease
+}
+#light .x{top:1px;right:4px;color:white;background:radial-gradient(circle closest-side,#ffffff1a 82%,transparent 83%)}
+dialog .x:before,dialog .x:after,#wlClose:before,#wlClose:after{content:'';position:absolute;top:21px;left:13px;width:18px;height:2px;background:currentColor;border-radius:2px;transform:rotate(45deg)}
+dialog .x:after,#wlClose:after{transform:rotate(-45deg)}
+dialog .x:focus-visible,#wlClose:focus-visible{box-shadow:inset 0 0 0 2px currentColor}
+dialog .x:active,#wlClose:active{transform:scale(.91)}
+#guide .details{padding:20px clamp(16px,5vw,24px) 22px}
+#guide h4{display:flex;align-items:center;gap:9px;font:600 17px/1.3 J,sans-serif;color:var(--red);margin:0 0 8px}
+#guide p{font:16px/1.5 J,sans-serif;margin:0}
+#guideCopy{display:flex;align-items:center;justify-content:center;gap:7px;background:var(--red);color:white;width:100%;min-height:46px;border-radius:11px;font:16px J;margin-top:14px}
+#guideStatus:not(:empty){margin:9px 0;font-size:14px}
+#guide .routes{margin:10px 0 0}
+#guide .routes a{min-height:46px;padding:10px 2px;border-radius:11px;border:1px solid #69223333;letter-spacing:0;font:16px J}
+#guide .logos{border-bottom:1px solid #69223322;padding-bottom:20px;margin-bottom:20px}
+#guide .logos img{height:23px;width:auto}
+#guide .tools{margin-top:18px}
+#guide .tools a{background:transparent;border-color:transparent;color:var(--red);gap:6px}
+#light #prev,#light #next{height:48px;line-height:1}
+@media(prefers-reduced-motion:no-preference){
+ #guide[open],#wishlist[open],#modal[open]{animation:panelRise .21s ease-out}
+ @keyframes panelRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
+
+/* Shared mobile reading and touch sizes. */
+html{scroll-padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+body{font-size:clamp(16px,1rem + .15vw,20px);line-height:1.55}
+main p,.details p,.story p,form label{overflow-wrap:anywhere;text-wrap:pretty}
+main section>small,.mast small,.for small,footer small{font-size:max(11px,.72rem);letter-spacing:.18em}
+main section h2:not(.signed),footer h3{line-height:1.24}
+.pair figure{min-width:0}
+.pair figcaption{font-size:max(13px,.82rem);line-height:1.55;overflow-wrap:anywhere}
+.pair figcaption .full{font-size:max(17px,1.1rem);line-height:1.2;min-height:2.4em}
+.story time{font-size:1.25rem;letter-spacing:.08em}
+.story p{margin-top:9px}
+.top{padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))}
+.top>div{font-size:13px;background:#31171deb;padding:2px}
+.top button,.top a{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
+#openInvite,.cta,.routes a,.stamp{border-radius:10px;font-size:max(15px,.96rem);min-height:48px;letter-spacing:.015em;line-height:1.35}
+#openInvite{box-shadow:0 4px 18px #1f070f30}
+#guideBtn{padding:12px 20px}
+nav button{font-size:clamp(12px,3.3vw,14px);min-height:48px;min-width:0;gap:3px}
+nav button[aria-current]{background:#681e2d10;color:var(--red);border-radius:12px}
+nav button[aria-current] svg{stroke-width:2.3}
+nav{padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right))}
+footer{padding-bottom:calc(94px + env(safe-area-inset-bottom))}
+#collected{display:grid;grid-template-columns:repeat(4,44px);gap:7px}
+#collected button{width:44px;height:44px}
+#collected button:disabled{opacity:.45}
+#wish{border-radius:14px;padding:clamp(14px,4vw,22px)}
+#wish input:not([type=radio]),#wish textarea,#wish select{font-size:max(16px,1rem);line-height:1.5;scroll-margin-top:90px}
+#wish #who:not([type=radio]){font:1.35rem/1.3 C,serif}
+.answers span{font-size:max(15px,.95rem);padding:6px;line-height:1.35;border-style:solid}
+.answers input{inset:0}
+#wish .cta{width:100%;padding-inline:10px}
+#items article,#items img{border-radius:10px}
+#items h4{line-height:1.35}
+#items a{border-radius:7px}
+#guide .tools a:after{content:'';width:12px;height:12px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23681e2d' stroke-width='1.6'%3E%3Cpath d='M2 14 14 2M3 2h11v11'/%3E%3C/svg%3E")}
+@media(max-width:370px){
+ .times>div{display:grid;gap:2px;padding:8px 0}
+ .pair{gap:10px}
+ #guide header,#wishlist header{padding-inline:48px}
+ #guide h3,#wishlist h3{font-size:26px}
+ .answers{flex-direction:column}
+ #items{grid-template-columns:1fr}
+ #items img{max-height:185px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .coverCopy{padding:68px 10px 18px;gap:8px}
+ .mast h1{font-size:36px}
+ #guide,#wishlist,#modal{max-height:94dvh}
+ #guide header,#wishlist header{min-height:54px;padding-block:4px}
+ #guide h3,#wishlist h3{font-size:30px}
+ .wheel{width:min(64svh,300px)}
+ .top{top:0;padding-top:3px}
+ nav{padding-block:3px max(3px,env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){
+ #cover *,main *,dialog *{animation:none!important;transition:none!important}
+}
+#wheelDisc{overflow:hidden}
+.languages button{font-weight:500;letter-spacing:.04em}
+.languages button[aria-pressed=true]{font-weight:700;box-shadow:0 1px 4px #1d070e44}
+#guide h3,#wishlist h3{text-wrap:balance}
+#guide .tools a:after{font-family:Arial,sans-serif}
+@media(max-width:370px){#guide header,#wishlist header{padding-left:12px;padding-right:54px}}
+@media(max-height:510px) and (orientation:landscape){
+ #guide header,#wishlist header{padding-right:58px}
+}
+@media(pointer:coarse){
+ body:has(#who:not([readonly]):focus,#wish textarea:focus) nav{visibility:hidden}
+}
