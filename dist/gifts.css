@@ -11,7 +11,6 @@
 #wishlist{width:min(94vw,520px);padding:0 16px 24px;font:16px/1.45 J,sans-serif}
 #wishlist header{position:sticky;top:0;background:var(--cream);z-index:2;border-bottom:1px solid #641c2826;padding:13px}
 #wishlist h3{font:40px/1.3 Parisienne,C,serif;margin:0}
-#wlClose{position:absolute;right:0;top:14px;width:44px;height:44px;color:var(--red);font-size:26px}
 #wishlist p,#shipping{font-size:15px;margin:14px 0}
 #shipping:not(:empty){white-space:pre-line;padding:12px;border:1px dashed #641c2859}
 #shipping button{display:block;margin:auto}
@@ -41,7 +40,7 @@
 #modal.menuList #inner button{width:100%;text-align:left;padding:9px 5px;border-top:1px solid #68233222;margin:0}
 #modal.menuList #inner button:after,#guide .tools a:after{content:'↗︎';font:16px Arial,sans-serif}
 #modal.menuList #inner button:after{content:'›';float:right;font-size:22px}
-#guide .x,#modal .x,#light .x,#wishlist #wlClose{
+#guide .x,#modal .x,#light .x{
  position:absolute;inset:calc(50% - 22px) 9px auto auto;display:grid;place-items:center;
  width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;appearance:none;
  background:radial-gradient(circle closest-side,#7024330f 79%,#70243325 80% 83%,transparent 84%);
@@ -49,8 +48,8 @@
  outline:none;transition:transform .16s ease
 }
 #light .x{top:1px;right:4px;color:white;background:radial-gradient(circle closest-side,#ffffff1a 82%,transparent 83%)}
-dialog .x:before,dialog .x:after,#wlClose:before,#wlClose:after{content:'';position:absolute;top:21px;left:13px;width:18px;height:2px;background:currentColor;border-radius:2px;transform:rotate(45deg)}
-dialog .x:after,#wlClose:after{transform:rotate(-45deg)}
+dialog .x:before,dialog .x:after{content:'';position:absolute;top:21px;left:13px;width:18px;height:2px;background:currentColor;border-radius:2px;transform:rotate(45deg)}
+dialog .x:after{transform:rotate(-45deg)}
 dialog .x:focus-visible,#wlClose:focus-visible{box-shadow:inset 0 0 0 2px currentColor}
 dialog .x:active,#wlClose:active{transform:scale(.91)}
 #guide .details{padding:20px clamp(16px,5vw,24px) 22px}
@@ -147,3 +146,12 @@ main section:not(#home) h2,#guide h3,#wishlist h3,#inner h3{
 }
 main section:not(.wine):not(#home) h2{color:var(--red)}
 main section>small{font-weight:600}
+
+#wishlist header{display:flex;justify-content:space-between;gap:8px;padding-inline:0;flex-wrap:wrap}
+#wishlist h3{text-align:left;overflow-wrap:anywhere}
+#wishlist #wlClose{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-left:auto;
+ min-height:44px;padding:0 13px;border-radius:24px;border:1px solid #fff9;
+ background:#681e30;color:#fff;font:600 15px/1.2 J,sans-serif;appearance:none
+}
+@media(prefers-color-scheme:dark){#wishlist #wlClose{background:#ffd0d9;color:#421322;border-color:#421322}}
