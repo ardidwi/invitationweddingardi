@@ -184,7 +184,7 @@ if('IntersectionObserver' in window){
  },{rootMargin:'-28% 0px -62% 0px'})
  document.querySelectorAll('main section').forEach(section=>activeSection.observe(section))
 }
-function jump(id){modal.close();if(id==='travel')return showGuide();$(id).scrollIntoView({behavior:reduce?'instant':'smooth'})}
+function jump(id){if(id==='gift')prepareGift();modal.close();if(id==='travel')return showGuide();$(id).scrollIntoView({behavior:reduce?'instant':'smooth'})}
 document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>jump(b.dataset.jump))
 $('openInvite').onclick=()=>{
  if(guestState==='error')return lookupGuest()
@@ -419,12 +419,44 @@ async function api(action,fields={}){
  if(!res.ok)throw Object.assign(Error('Unavailable'),{status:res.status})
  return res.json()
 }
+// Keep one verified response in memory for this invitation only.
+let giftRequest=null,giftExpiry
+function discardGift(){
+ clearTimeout(giftExpiry)
+ giftRequest=null
+}
+function requestGift(){
+ if(giftRequest)return giftRequest
+ const request=api('gift')
+ giftRequest=request
+ request.then(()=>{
+  if(giftRequest===request)giftExpiry=setTimeout(discardGift,90000)
+ },()=>{
+  if(giftRequest===request)discardGift()
+ })
+ return request
+}
+function prepareGift(){
+ if(!sheetLink||guestState!=='ready'||opened||main.hidden||document.hidden)return
+ requestGift()
+}
+if(sheetLink){
+ if('IntersectionObserver' in window){
+  const nearGift=new IntersectionObserver(entries=>{
+   if(entries.some(entry=>entry.isIntersecting))prepareGift()
+  },{rootMargin:'1000px 0px'})
+  nearGift.observe($('gift'))
+ }
+ window.addEventListener('pagehide',discardGift)
+ $('openInvite').addEventListener('click',prepareGift)
+ $('closeInvite').addEventListener('click',discardGift)
+}
 async function loadGift(){
  const box=$('accounts')
  $('pending').hidden=$('retryGift').hidden=true
  box.textContent=t('Memuat…|Loading…')
  try{
-  const {accounts}=await api('gift');$('registry').hidden=false
+  const {accounts}=await requestGift();$('registry').hidden=false
   box.replaceChildren()
   for(const {number,holder} of accounts){
    const card=el('article',''),logo=new Image(),btn=el('button','')
@@ -435,6 +467,7 @@ async function loadGift(){
    box.append(card)
   }
  }catch{box.textContent=t('Detail hadiah belum bisa dimuat.|Gift details unavailable.');$('retryGift').hidden=false}
+ finally{discardGift()}
 }
 $('retryGift').onclick=loadGift
 function applyGuestbook(r){
@@ -476,7 +509,7 @@ function reveal(){
  $('unseal').hidden=$('envelope').nextElementSibling.hidden=true
  $('inside').hidden=false
  if(sheetLink)loadGift()
- if(!reduce)$('inside').animate([{opacity:0,transform:'translateY(-30px)'},{opacity:1,transform:'none'}],500)
+ if(!reduce)$('inside').animate([{opacity:.8,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],160)
  $('inside').scrollIntoView({block:'center',behavior:reduce?'instant':'smooth'})
 }
 strip.onpointerdown=e=>{
