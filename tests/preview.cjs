@@ -4,7 +4,7 @@ for(const [,path] of h.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css|webp|jpg|png|
 for(const [,word] of h.matchAll(/data-t="([^"]+)"/g))assert.equal(word.split('|').length,2)
 for(const [,id] of s.matchAll(/\$\('([\w-]+)'\)/g))assert(h.includes('id="'+id+'"')||id==='menuBtn',id)
 const photos=s.match(/const photos='([^']+)'/)[1].split(' ')
-assert.equal(new Set(photos).size,33)
+assert.equal(new Set(photos).size,32)
 for(const p of photos)assert(fs.existsSync('dist/album/VBH-'+p+'.webp'))
 assert(h.includes('maxlength="500"'))
 console.log('Assets, controls, translations and gallery passed')
@@ -53,11 +53,11 @@ console.log('Playback, blocked autoplay retry, pause and resume passed')
 
 assert(!photos.includes('2540410') && !fs.existsSync('dist/album/VBH-2540410.webp'))
 assert(!photos.includes('9872') && !fs.existsSync('dist/album/VBH-9872.webp'))
-assert.equal(photos.length,33)
-for(const id of ['2540396','2540369','2540269','2540347','2540439'])assert(photos.includes(id))
+assert.equal(photos.length,32)
+for(const id of ['2540396','2540369','2540347','2540439'])assert(photos.includes(id))
 assert(![h,s,read('party.css'),read('edition.css')].some(file=>file.includes('2540274')))
 assert(!fs.existsSync('dist/album/VBH-2540274.webp'))
-assert(h.includes('Lihat semua 33 foto|See all 33 photos'))
+assert(h.includes('Lihat semua 32 foto|See all 32 photos'))
 assert(!photos.includes('0076') && !fs.existsSync('dist/album/VBH-0076.webp'))
 
 assert(h.includes('property="og:image" content="https://adwpwedding.netlify.app/adwp-card-v3.jpg"'))
@@ -86,3 +86,7 @@ assert(s.includes("const booth=['9631','2540309'"))
 for(const id of photos)assert(fs.existsSync('dist/frames/VBH-'+id+'.webp'))
 
 assert(!h.includes('Lot 83'))
+
+assert(!photos.includes('2540269'))
+const coverPhotos=s.match(/const booth=\[([^\]]+)\]/)[1]
+assert(coverPhotos.includes("'9668'")&&!coverPhotos.includes("'9667'"))

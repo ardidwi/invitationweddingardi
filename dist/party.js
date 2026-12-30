@@ -133,7 +133,7 @@ audio.ontimeupdate=()=>{
 }
 $('scrub').oninput=()=>audio.currentTime=Math.max(0,$('scrub').value-15)
 const imagePath=n=>'album/VBH-'+n+'.webp'
-const booth=['9631','2540309','9741','9736','9667','2540364']
+const booth=['9631','2540309','9741','9736','9668','2540364']
 // Keep both photo layers mounted. Only the upper layer changes opacity.
 let frame=0,changing=false,topVisible=false
 async function advance(){
@@ -209,11 +209,12 @@ for(const id of ['grab','gojek'])$(id).onclick=e=>{
  }
 }
 
-const photos='2540439 2540369 2540269 2540396 2540347 0144 0053 0122 0154 0179 0086 2540441 2540416 2540302 2540364 9677 9631 9741 9743 9890 0132 9667 9668 9727 9729 9736 9759 9772 9782 2540281 2540293 2540309 2540314'.split(' ')
+const photos='2540439 2540369 2540396 2540347 0144 0053 0122 0154 0179 0086 2540441 2540416 2540302 2540364 9677 9631 9741 9743 9890 0132 9667 9668 9727 9729 9736 9759 9772 9782 2540281 2540293 2540309 2540314'.split(' ')
 let current=0,expanded=false
 photos.forEach((p,i)=>{
  const b=document.createElement('button'),img=new Image()
  if(['2540347','0144','9782','2540281','2540293','2540309','2540314','9677','9890'].includes(p))b.className='wide'
+ if(p==='2540396')b.className='solo'
  if(['9667','9668'].includes(p))b.className='balcony'
  img.loading='lazy';img.src=imagePath(p).replace("album/","frames/");img.alt='Wulan & Ardi'
  b.hidden=i>=7;b.append(img);b.onclick=()=>{slide(i);light.showModal()};$('grid').append(b)
