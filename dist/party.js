@@ -145,28 +145,23 @@ audio.ontimeupdate=()=>{
 $('scrub').oninput=()=>audio.currentTime=Math.max(0,$('scrub').value-15)
 const imagePath=n=>'album/VBH-'+n+'.webp'
 const booth=['9631','2540309','9741','9736','9668','2540364']
-// Keep both photo layers mounted. Only the upper layer changes opacity.
-let frame=0,changing=false,topVisible=false
+// Keep the cover text and its gradient stationary on mobile Safari.
+// Decode offscreen and replace only the photo in one paint, without a fade.
+let frame=0,changing=false
 async function advance(){
  if(changing||document.hidden||$('cover').hidden)return
  changing=true
- const [base,top]=$('photo').children
- const next=topVisible?base:top
  frame=(frame+1)%booth.length
  try{
+  const current=$('photo').firstElementChild
+  const next=new Image()
+  next.alt=current.alt
   next.src=imagePath(booth[frame])
   await next.decode()
   if(!next.naturalWidth||document.hidden||$('cover').hidden)return
-  const opacity=topVisible?0:1
-  if(!reduce&&top.animate){
-   await top.animate([{opacity:1-opacity},{opacity}],{duration:550,easing:'ease-in-out',fill:'forwards'}).finished.then(animation=>{
-    top.style.opacity=String(opacity)
-    animation.cancel()
-   })
-  }else top.style.opacity=String(opacity)
-  topVisible=!topVisible
+  current.replaceWith(next)
  }catch{
-  // A failed download leaves the visible layer untouched.
+  // A failed download leaves the visible photo untouched.
  }finally{changing=false}
 }
 $('photo').onclick=advance
