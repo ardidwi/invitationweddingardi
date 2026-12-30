@@ -1,4 +1,4 @@
-@font-face{font-family:C;src:url(CormorantGaramond_400Regular.woff)}@font-face{font-family:C;src:url(CormorantGaramond_400Regular_Italic.woff);font-style:italic}@font-face{font-family:J;src:url(Jost_400Regular.woff)}
+@font-face{font-display:swap;font-family:C;src:url(CormorantGaramond_400Regular.woff)}@font-face{font-display:swap;font-family:C;src:url(CormorantGaramond_400Regular_Italic.woff);font-style:italic}@font-face{font-display:swap;font-family:J;src:url(Jost_400Regular.woff)}
 :root{--red:#681e2d;--cream:#fff8e8;--pink:#ffb4af;--ink:#471b22;--blue:#c4d9f6}
 *{box-sizing:border-box}body{margin:auto;background:#2b1118;color:var(--ink);font:17px/1.5 J,sans-serif;text-align:center;max-width:490px}body:has(dialog[open]){overflow:hidden}
 button,input,textarea,select,a{font:inherit;color:inherit}button,a{cursor:pointer;border:0;background:none;text-decoration:none;touch-action:manipulation}button:active,a:active{transform:scale(.97)}[hidden]{display:none!important}
