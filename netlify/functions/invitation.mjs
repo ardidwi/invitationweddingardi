@@ -70,15 +70,6 @@ export async function handle(request,store){
   for(let attempt=0;attempt<5;attempt++){
    const old=await db.getWithMetadata('responses',{type:'json'})
    const rows=old?.data||{}
-   // Retire only the single pre-deployment test message. Preserve attendance and timestamp.
-   if(action==='summary' && old?.etag){
-    const matches=Object.values(rows).filter(r=>r.text && r.time<=Date.UTC(2026,11,31,6,34,14)
-     && createHash('sha256').update(r.by+'\n'+r.text).digest('hex')==='81b39ca7b9c33b7ca8a5ddd1d07601388a15c23d47e470ba8a89230991b517d5')
-    if(matches.length===1){
-     matches[0].text=''
-     if(!(await db.setJSON('responses',rows,{onlyIfMatch:old.etag})).modified)continue
-    }
-   }
    if(action==='submit'){
     if(!Number.isInteger(count)||count<0||count>quota||typeof text!=='string'||text.length>500)return reply({},400)
     rows[id]={by:name,count,text:text.trim()||rows[id]?.text||'',time:Date.now()}
