@@ -45,7 +45,7 @@ function translate(){
  $('openInvite').disabled=guestState==='loading'
  $('openInvite').hidden=guestState==='invalid'
  if(guestState==='error')$('openInvite').querySelector('span').textContent=t('Coba lagi|Try again')
- $('guest').textContent=guestState==='loading'?t('Memeriksa undangan…|Checking invitation…'):
+ $('guest').textContent=guestState==='loading'?$('guest').textContent||t('Memeriksa undangan…|Checking invitation…'):
  guestState==='error'?t('Daftar tamu belum bisa diakses.|Guest list unavailable.'):
  guestState==='invalid'?t('Link tidak aktif. Hubungi Wulan atau Ardi.|Inactive link. Please contact Wulan or Ardi.'):
  guest||(friend?t('Sahabat kami|Our dear friend'):t('Keluarga & sahabat|Family & friends'))
@@ -597,19 +597,28 @@ $('wish').onsubmit=async e=>{
 translate()
 
 async function lookupGuest(){
- guestState='loading'
- translate()
+ if(guestState!=='loading'){
+  guestState='loading'
+  $('guest').textContent=''
+  translate()
+ }
  try{
   if(!/^g_[0-9a-f]{32}$/.test(guestKey)){guestState='invalid';return}
-  const controller=new AbortController()
-  const timer=setTimeout(()=>controller.abort(),12000)
-  let response
-  try{
-   response=await fetch('/api/guest/'+guestKey,{cache:'no-store',signal:controller.signal})
-  }finally{clearTimeout(timer)}
-  if(response.status===404){guestState='invalid';return}
-  if(!response.ok)throw Error()
-  const row=await response.json()
+  const initial=window.initialGuest
+  delete window.initialGuest
+  let result
+  if(initial?.key===guestKey)result=await initial.result
+  else{
+   const controller=new AbortController()
+   const timer=setTimeout(()=>controller.abort(),12000)
+   try{
+    const response=await fetch('/api/guest/'+guestKey,{cache:'no-store',signal:controller.signal})
+    result={status:response.status,row:response.ok?await response.json():null}
+   }finally{clearTimeout(timer)}
+  }
+  if(result.status===404){guestState='invalid';return}
+  const row=result.row
+  if(!row)throw Error()
   if(!row.name||![1,2].includes(row.quota)||!['en','id'].includes(row.lang))throw Error()
   guest=row.name
   if(!['en','id'].includes(new URL(location.href).searchParams.get('lang')))en=row.lang==='en'
