@@ -1,12 +1,13 @@
-export const config = { path: '/api/guest/:token' }
+export const config = { path: '/api/guest/:token', rateLimit:{windowLimit:90,windowSize:60,aggregateBy:['ip','domain']} }
 
 function reply(status, body) {
   return Response.json(body, { status, headers: {
-    'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex'
+    'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex', 'X-Content-Type-Options':'nosniff', 'Cross-Origin-Resource-Policy':'same-origin'
   }})
 }
 
 export default function guest(request, context) {
+  if(request.headers?.get('sec-fetch-site')==='cross-site')return reply(403,{})
   return lookupGuest(request, context)
 }
 export async function lookupGuest(request, { params }, forGift=false) {

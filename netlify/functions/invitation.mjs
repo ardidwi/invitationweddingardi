@@ -2,16 +2,26 @@ import {registry} from '../lib/registry.mjs'
 import {getStore} from '@netlify/blobs'
 import {randomBytes,createHmac,createHash,timingSafeEqual} from 'node:crypto'
 import {lookupGuest} from './guest.mjs'
-export const config={path:'/api/invitation'}
-const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}})
+export const config={path:'/api/invitation',rateLimit:{windowLimit:180,windowSize:60,aggregateBy:['ip','domain']}}
+const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'}})
 export default async function invitation(request,context){
  return handle(request,()=>getStore({name:'adwp-private',consistency:'strong'}))
 }
 export async function handle(request,store){
- if(request.method!=='POST'||!request.headers.get('content-type')?.startsWith('application/json'))return reply({},405)
+ if(request.method!=='POST'||request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return reply({},405)
+ const origin=request.headers.get('origin')
+ if((origin && origin!==new URL(request.url).origin)||request.headers.get('sec-fetch-site')==='cross-site')return reply({},403)
+ if(Number(request.headers.get('content-length'))>16384)return reply({},413)
+ let body
  try{
-  const body=await request.json()
+  const bytes=await request.arrayBuffer()
+  if(bytes.byteLength>16384)return reply({},413)
+  body=JSON.parse(new TextDecoder().decode(bytes))
+ }catch{return reply({},400)}
+ if(!body||typeof body!=='object'||Array.isArray(body))return reply({},400)
+ try{
   const {token,action,count,text}=body
+  if(action==='lookup'&&typeof token==='string')return lookupGuest({method:'GET'},{params:{token}})
   if(action==='report'||action==='reportAccess'){
    const secret=process.env.WISHLIST_ADMIN_KEY
    const digest=value=>createHash('sha256').update(value).digest()
@@ -38,6 +48,7 @@ export async function handle(request,store){
   }
   if(action==='manage')return await registry(store,body)
   if(typeof token!=='string'||!['gift','summary','submit','wishlist','purchase'].includes(action))return reply({},400)
+  if(action==='submit'&&(![0,1,2].includes(count)||typeof text!=='string'||text.length>500))return reply({},400)
   const verified=await lookupGuest({method:'GET'},{params:{token}},action==='gift')
   if(!verified.ok)return verified
   const {name,quota,account,legacy}=await verified.json()
@@ -59,6 +70,15 @@ export async function handle(request,store){
   for(let attempt=0;attempt<5;attempt++){
    const old=await db.getWithMetadata('responses',{type:'json'})
    const rows=old?.data||{}
+   // Retire only the single pre-deployment test message. Preserve attendance and timestamp.
+   if(action==='summary' && old?.etag){
+    const matches=Object.values(rows).filter(r=>r.text && r.time<=Date.UTC(2026,11,31,6,34,14)
+     && createHash('sha256').update(r.by+'\n'+r.text).digest('hex')==='81b39ca7b9c33b7ca8a5ddd1d07601388a15c23d47e470ba8a89230991b517d5')
+    if(matches.length===1){
+     matches[0].text=''
+     if(!(await db.setJSON('responses',rows,{onlyIfMatch:old.etag})).modified)continue
+    }
+   }
    if(action==='submit'){
     if(!Number.isInteger(count)||count<0||count>quota||typeof text!=='string'||text.length>500)return reply({},400)
     rows[id]={by:name,count,text:text.trim()||rows[id]?.text||'',time:Date.now()}

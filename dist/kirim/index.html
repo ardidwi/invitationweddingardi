@@ -59,7 +59,7 @@ async function refresh(){
  const timer=setTimeout(()=>controller.abort(),15000)
  $('info').textContent='Mencari nama tamu…'
  try{
-  const response=await fetch('/api/guest/'+link.key,{cache:'no-store',signal:controller.signal})
+  const response=await fetch('/api/invitation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'lookup',token:link.key}),cache:'no-store',signal:controller.signal})
   if(version!==revision)return
   if(response.status===404){$('info').textContent='Link tidak aktif atau tamu tidak ditemukan. Periksa baris tamu di spreadsheet.';return}
   if(!response.ok)throw Error()

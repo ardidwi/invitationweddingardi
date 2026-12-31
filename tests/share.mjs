@@ -10,7 +10,8 @@ const a='g_'+'1'.repeat(32),b='g_'+'2'.repeat(32)
 const old=origin+'/to/'+a+'?card=3',fresh=origin+'/undangan#'+b
 const first=paste(old),second=paste(fresh)
 assert(requests[0].opt.signal.aborted)
-assert.equal(requests[1].url,'/api/guest/'+b)
+assert.equal(requests[1].url,'/api/invitation')
+assert.deepEqual(JSON.parse(requests[1].opt.body),{action:'lookup',token:b})
 requests[1].resolve(Response.json({name:'Sam & Jo',lang:'en'}));await second
 requests[0].resolve(Response.json({name:'Other',lang:'id'}));await first
 assert(nodes.caption.value.startsWith('Dear *Sam & Jo*,'))

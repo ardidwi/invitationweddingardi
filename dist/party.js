@@ -26,13 +26,32 @@ let guestState=sheetLink?'loading':'ready'
 let guest=sheetLink?'':(params.get('to')||location.pathname.split('/to/')[1]||'').replace(/-/g,' ').slice(0,75)
 const friend=params.get('group')==='friends'
 const venue='Aroem Resto & Ballroom Gading Serpong',address=venue+', Jl. Gading Serpong Boulevard Lot 83, Medang, Tangerang'
-const storageKey=sheetLink?'party.link.'+guestKey:'party.preview.2'
+let storageKey=sheetLink?null:'party.preview.2'
 let data={wishes:[],seen:[]}
-try{Object.assign(data,JSON.parse(localStorage.getItem(storageKey)))}catch{}
+// Migrate only wheel progress. Never persist a guest code, name or RSVP.
+async function restoreProgress(){
+ try{
+  const legacy=Object.keys(localStorage).filter(k=>/^party\.link\.g_[a-f0-9]{32}$/.test(k))
+  const entries=legacy.map(k=>[k.slice(11),localStorage.getItem(k)])
+  for(const k of legacy)localStorage.removeItem(k)
+  const wheelKey=async token=>'party.wheel.'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('wheel:'+token))),n=>n.toString(16).padStart(2,'0')).join('')
+  const clean=raw=>{try{const a=JSON.parse(raw)?.seen;return Array.isArray(a)?a.filter(n=>Number.isInteger(n)&&n>=0&&n<8):[]}catch{return []}}
+  for(const [token,raw] of entries){
+   const k=await wheelKey(token)
+   if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify({seen:clean(raw)}))
+  }
+  if(!sheetLink||!/^g_[0-9a-f]{32}$/.test(guestKey))return
+  storageKey=await wheelKey(guestKey)
+  data.seen=[...new Set([...data.seen,...clean(localStorage.getItem(storageKey))])]
+  collection()
+ }catch{}
+}
+restoreProgress()
+if(!sheetLink)try{Object.assign(data,JSON.parse(localStorage.getItem(storageKey)))}catch{}
 // Shared wishes always come from the server, never a stale local copy.
 if(sheetLink)data.wishes=[]
 else data.wishes=data.wishes.filter(w=>!(w.by?.trim().toUpperCase()==='TEST ICT'&&w.text?.trim()==='May every trip give you stories that still make you laugh years later.'))
-function save(){try{localStorage.setItem(storageKey,JSON.stringify(sheetLink?{seen:data.seen}:data));return true}catch{return false}}
+function save(){if(!storageKey)return false;try{localStorage.setItem(storageKey,JSON.stringify(sheetLink?{seen:data.seen}:data));return true}catch{return false}}
 function translate(){
  $('cal').href='https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:'Wulan & Ardi',dates:'20270124T010000Z/20270124T060000Z',ctz:'Asia/Jakarta',details:t('Akad nikah (khusus keluarga) 08.00 WIB · Resepsi 11.00–13.00 WIB|Ceremony (family only) 8:00 AM WIB · Reception 11:00 AM–1:00 PM WIB'),location:address})
  document.documentElement.lang=en?'en':'id'
@@ -612,7 +631,7 @@ async function lookupGuest(){
    const controller=new AbortController()
    const timer=setTimeout(()=>controller.abort(),12000)
    try{
-    const response=await fetch('/api/guest/'+guestKey,{cache:'no-store',signal:controller.signal})
+    const response=await fetch('/api/invitation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'lookup',token:guestKey}),cache:'no-store',signal:controller.signal})
     result={status:response.status,row:response.ok?await response.json():null}
    }finally{clearTimeout(timer)}
   }

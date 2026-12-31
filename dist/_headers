@@ -1,10 +1,6 @@
 /adwp-card-v3.jpg
   Cache-Control: public, max-age=604800, immutable
   Access-Control-Allow-Origin: *
-/undangan
-  Access-Control-Allow-Origin: *
-/to/*
-  Access-Control-Allow-Origin: *
 /album/*
   Cache-Control: public, max-age=604800
 /frames/*
@@ -16,7 +12,16 @@
 /*.woff
   Cache-Control: public, max-age=604800
 /kirim/*
-  X-Frame-Options: DENY
   X-Robots-Tag: noindex, nofollow
-  Referrer-Policy: no-referrer
   Cache-Control: private, no-store
+/kelola/*
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex, nofollow
+/to/*
+  Cache-Control: private, no-store
+/*
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://open.spotify.com https://open.spotifycdn.com 'sha256-0aDiM6EqqVpku21l6vB8Fcwc5iT4NH3aPDR4xphiwIk=' 'sha256-HCQMUEcuFINs96sxUxedgVe+PAWqRLM1DK2QpHvcpDM=' 'sha256-IdB1Of1RJwnfy1wyHsSPPuD6367btp1ZWmywSphZ/Tg=' 'sha256-pJX+bgmt5xUne9lN72LJLdY9/BFGerAKdXDLBkOMv68=' 'sha256-b8PHkRie6WK1vAQoZ/5Ky4j6c4shfyZ3JF8Mt83PUtA='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.susercontent.com; font-src 'self'; media-src 'self' blob:; connect-src 'self' https://open.spotify.com; frame-src https://open.spotify.com; upgrade-insecure-requests
