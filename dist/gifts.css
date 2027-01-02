@@ -159,3 +159,40 @@ main section>small{font-weight:600}
 #guide header{padding-inline:clamp(12px,4vw,20px)}
 #guide #guideClose:before,#guide #guideClose:after{content:none}
 #guide #guideClose{position:static;inset:auto;width:auto;height:auto;white-space:nowrap;flex:none}
+
+/* The paper and its action share a single tap target. */
+#gift #envelope{
+ max-width:380px;margin:24px auto 0;border:1px solid #8c4851;border-radius:15px;
+ background:linear-gradient(115deg,#fff8e9,#f6e7d1);color:#681e2d;
+ box-shadow:0 8px 19px #45142022,0 2px 4px #45142013;
+ max-height:none
+}
+#gift #envelope.cut{max-height:0;margin:0;border:0;pointer-events:none}
+#gift #strip{height:48px;background:#fffbf1;padding:0}
+#gift #strip:before{opacity:.65}
+#gift #scissors{background:#fffbf1;color:#681e2d}
+#gift #scissors svg{color:inherit}
+#unseal{display:block;width:100%;padding:0;color:#681e2d;text-align:center;appearance:none}
+#unseal .flap{display:block;height:40px;background:#d9baa1}
+#unseal .flap:before{background:#fffbf1}
+#unseal .to{display:block;margin:5px 0 0;font:500 14px/1.35 J,sans-serif}
+#unseal em{color:inherit;margin:0 0 13px;font-size:clamp(26px,8vw,32px);letter-spacing:0}
+#unseal em .doodle{color:inherit}
+#unseal .openBand{
+ display:flex;align-items:center;justify-content:center;gap:12px;min-height:58px;
+ background:#721f35;color:#fffaf0;padding:14px 12px;font:700 18px/1.3 J,sans-serif;letter-spacing:.015em
+}
+#unseal .openBand svg{flex:none}
+#unseal:active{transform:none}
+#unseal:active .openBand{background:#481124}
+#gift #envelope button:focus-visible{outline:3px solid #bd8139;outline-offset:-4px}
+#gift #envelope+.notice{margin:14px auto 0;font:400 14px/1.4 J,sans-serif;text-wrap:balance}
+@media(hover:hover){#unseal:hover .openBand{background:#541325}}
+#gift #envelope.cut #strip{visibility:hidden}
+@media(max-height:710px) and (orientation:portrait){
+ #gift{padding-top:74px}
+ #gift .paper>div:first-of-type p{margin:10px auto;line-height:1.42}
+ #gift #envelope{margin-top:16px}
+ #unseal .flap{height:28px}
+ #gift #envelope+.notice{margin-top:9px}
+}
